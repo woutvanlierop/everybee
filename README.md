@@ -1,1 +1,51 @@
-# everybee
+# Everybee
+
+An experimental, static bee life-list collage inspired by [Everybird](https://github.com/yusuftaleb/everybird).
+The mock uses generic bee illustrations, not species-specific artwork.
+
+## Use
+
+Open the published GitHub Pages site, wait for Python to load, and choose an
+observation.org **Observed species** CSV. The file is parsed in your browser
+using Python and Pyodide; its contents are not uploaded or saved. Reloading
+returns to the synthetic sample. The site downloads Pyodide from jsDelivr and
+the catalogue and application files from the site host; those hosts receive
+normal web requests. The page also loads fonts from Google Fonts. An internet
+connection is needed to load the application.
+
+The importer matches scientific names to a local GBIF snapshot of seven bee
+families. Exact, unambiguous species and synonyms count once. Unmatched names,
+ambiguous matches, subspecies, aggregates and explicitly uncertain records are
+listed for review, not guessed. The species export does not necessarily
+include observation-level certainty, so a species without such a field is not
+claimed to have been individually verified. Only the earliest valid
+first-observed date is retained for each species during the session.
+
+## Development
+
+Python 3.9 or later is required for the catalogue builder and tests. No Python
+packages are required.
+
+```text
+python -m unittest discover -s tests -v
+python scripts/build_catalogue.py
+```
+
+The catalogue builder downloads public GBIF Backbone Taxonomy data for Apidae,
+Andrenidae, Colletidae, Halictidae, Megachilidae, Melittidae and Stenotritidae.
+It fetches accepted species and species-ranked synonyms except pro-parte
+synonyms, records the source and
+retrieval time, and replaces the snapshot only after a complete successful
+download. Taxonomic classifications can change; review snapshot changes before
+publishing. It never reads users' CSV files. Source: GBIF Secretariat (2023),
+[GBIF Backbone Taxonomy](https://doi.org/10.15468/39omei), CC BY 4.0; the
+snapshot records its access date.
+
+GitHub Pages serves the repository as static files, including its project
+subpath. Configure Pages to publish the repository root or use a static
+deployment workflow; do not enable or publish it without approval. Ordinary
+`file://` access does not work because the browser fetches application files.
+The host must serve `.py` and `.json` files and allow Web Workers and WebAssembly.
+
+No observations or private exports belong in the repository. Test fixtures are
+synthetic.
