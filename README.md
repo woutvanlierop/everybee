@@ -61,3 +61,7 @@ The host must serve `.py` and `.json` files and allow Web Workers and WebAssembl
 
 No observations or private exports belong in the repository. Test fixtures are
 synthetic.
+
+
+## website
+https://woutvanlierop.github.io/everybee
