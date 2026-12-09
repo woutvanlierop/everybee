@@ -9,8 +9,18 @@ collage and list views.
 
 Open the published GitHub Pages site, wait for Python to load, and choose an
 observation.org **Observed species** CSV. The file is parsed in your browser
-using Python and Pyodide; its contents are not uploaded or saved. Reloading
-returns to the synthetic sample. The site downloads Pyodide from jsDelivr and
+using Python and Pyodide; the CSV is not uploaded or saved. By default,
+reloading returns to the synthetic sample. Select **Remember this collage on
+this device** before or after importing to save the processed species,
+first-observed dates, row count and review items in browser local storage.
+The collage then returns on later visits in the same browser and device.
+Uncheck the option to remove the saved copy while keeping the current view, or
+select **Forget my data** to remove the saved copy and clear the current view.
+Other open tabs may still display their in-memory copies until reloaded.
+Anyone with access to this browser may be able to see saved data; private
+browsing, browser settings or clearing site data can remove or block it.
+Saved data reflects the taxonomy at import time; re-import to update it.
+The site downloads Pyodide from jsDelivr and
 the catalogue and application files from the site host; those hosts receive
 normal web requests. The page also loads fonts from Google Fonts. An internet
 connection is needed to load the application.
@@ -21,7 +31,7 @@ ambiguous matches, subspecies, aggregates and explicitly uncertain records are
 listed for review, not guessed. The species export does not necessarily
 include observation-level certainty, so a species without such a field is not
 claimed to have been individually verified. Only the earliest valid
-first-observed date is retained for each species during the session.
+first-observed date is retained for each species.
 
 ## Development
 

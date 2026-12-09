@@ -15,3 +15,10 @@
 .collage.list .genus-name{text-align:left;margin:20px 0 4px}
 .collage.list .genus-bees{display:block;max-width:none}
 @media(max-width:700px){.collage:not(.list){gap:24px 10px}.collage:not(.list) .genus{padding:14px 8px 18px}.genus-bees{max-width:100%}.collage:not(.list) .bee{width:100px}}
+
+.remember{display:flex;align-items:flex-start;gap:8px;font-size:14px;font-weight:600;cursor:pointer}
+.remember input{margin:4px 0 0;flex:none}
+.import .storage-help{margin:6px 0 10px}
+.import .forget{min-height:0;padding:0;border:0;background:none;color:var(--ink);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.import .forget:hover{color:var(--accent)}
+.import #storage-status{margin:8px 0 0}

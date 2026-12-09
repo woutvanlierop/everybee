@@ -17,8 +17,12 @@ const sample = [
 let bees = sample;
 let listView = false;
 let importId = 0;
+let currentResult = null;
+const storageKey = "everybee.collage.v1";
 const worker = new Worker("worker.js");
 const file = $("file");
+const remember = $("remember");
+const storageStatus = $("storage-status");
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -64,6 +68,85 @@ function setFamilies() {
   [...new Set(bees.map(bee => bee.family))].sort().forEach(family => select.add(new Option(family, family)));
 }
 
+function showResult(result) {
+  currentResult = result;
+  bees = result.species;
+  $("mode").textContent = "YOUR COLLAGE";
+  $("collection-title").textContent = "Your bees";
+  $("summary").textContent = `${bees.length} species · ${result.rows} rows read`;
+  $("search").value = "";
+  setFamilies();
+  const review = $("review");
+  review.replaceChildren();
+  result.review.forEach(item => review.append(element("li", "", `${item.name} — ${item.reason} (row ${item.row})`)));
+  $("review-count").textContent = `(${result.review.length})`;
+  $("review-section").hidden = result.review.length === 0;
+  render();
+}
+
+function isSavedResult(value) {
+  return value && value.version === 1 && value.result &&
+    Number.isSafeInteger(value.result.rows) && value.result.rows >= 0 &&
+    Array.isArray(value.result.species) && value.result.species.every(bee =>
+      bee && typeof bee.id === "string" && typeof bee.name === "string" &&
+      typeof bee.family === "string" && (bee.date === null || typeof bee.date === "string")) &&
+    Array.isArray(value.result.review) && value.result.review.every(item =>
+      item && typeof item.name === "string" && typeof item.reason === "string" &&
+      Number.isSafeInteger(item.row) && item.row > 0);
+}
+
+function saveResult() {
+  if (!currentResult) {
+    storageStatus.textContent = "Your next imported collage will be saved on this device.";
+    return;
+  }
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({version: 1, result: currentResult}));
+    storageStatus.textContent = "Collage saved in this browser.";
+  } catch (error) {
+    storageStatus.textContent = "Could not save this collage. Check browser storage settings or available space; an older saved collage may remain.";
+    console.error("Could not save the collage:", error);
+  }
+}
+
+function restoreResult() {
+  let saved;
+  try {
+    saved = localStorage.getItem(storageKey);
+  } catch (error) {
+    storageStatus.textContent = "Could not access saved data. Check your browser storage settings.";
+    console.error("Could not access saved collage:", error);
+    return;
+  }
+  if (saved === null) return;
+  let value;
+  try {
+    value = JSON.parse(saved);
+  } catch (error) {
+    storageStatus.textContent = "Saved data could not be read. Use Forget my data to remove it.";
+    console.error("Could not read saved collage:", error);
+    return;
+  }
+  if (!isSavedResult(value)) {
+    storageStatus.textContent = "Saved data is invalid or from an unsupported version. Use Forget my data to remove it.";
+    return;
+  }
+  remember.checked = true;
+  showResult(value.result);
+  storageStatus.textContent = "Restored your collage from this browser.";
+}
+
+function removeSavedResult() {
+  try {
+    localStorage.removeItem(storageKey);
+    return true;
+  } catch (error) {
+    storageStatus.textContent = "Could not remove saved data. Check your browser storage settings.";
+    console.error("Could not remove saved collage:", error);
+    return false;
+  }
+}
+
 worker.onmessage = event => {
   const message = event.data;
   if (message.id !== undefined && message.id !== importId) return;
@@ -75,19 +158,9 @@ worker.onmessage = event => {
     $("status").textContent = `Could not ${message.id === undefined ? "start the importer" : "read this file"}: ${message.message}`;
     file.disabled = message.id === undefined;
   } else if (message.type === "result") {
-    bees = message.result.species;
-    $("mode").textContent = "YOUR COLLAGE";
-    $("collection-title").textContent = "Your bees";
-    $("summary").textContent = `${bees.length} species · ${message.result.rows} rows read`;
+    showResult(message.result);
     $("status").textContent = "Your file was read in this browser.";
-    $("search").value = "";
-    setFamilies();
-    const review = $("review");
-    review.replaceChildren();
-    message.result.review.forEach(item => review.append(element("li", "", `${item.name} — ${item.reason} (row ${item.row})`)));
-    $("review-count").textContent = `(${message.result.review.length})`;
-    $("review-section").hidden = message.result.review.length === 0;
-    render();
+    if (remember.checked) saveResult();
   }
 };
 worker.onerror = () => {
@@ -107,6 +180,34 @@ file.addEventListener("change", async () => {
     file.value = "";
   }
 });
+remember.addEventListener("change", () => {
+  if (remember.checked) {
+    saveResult();
+  } else if (removeSavedResult()) {
+    storageStatus.textContent = "Saved collage removed. The current view remains until you leave or forget it.";
+  } else {
+    remember.checked = true;
+  }
+});
+$("forget").addEventListener("click", () => {
+  if (!removeSavedResult()) return;
+  ++importId;
+  remember.checked = false;
+  currentResult = null;
+  bees = sample;
+  $("mode").textContent = "SAMPLE COLLAGE";
+  $("collection-title").textContent = "A little buzz of bees";
+  $("summary").textContent = "A made-up list to explore.";
+  $("search").value = "";
+  $("review").replaceChildren();
+  $("review-section").hidden = true;
+  if ($("status").textContent === "Reading your file…") {
+    $("status").textContent = "Your file stays in this browser.";
+  }
+  setFamilies();
+  render();
+  storageStatus.textContent = "Saved data removed and the current collage cleared.";
+});
 $("search").addEventListener("input", render);
 $("family").addEventListener("change", render);
 $("toggle").addEventListener("click", () => {
@@ -117,3 +218,4 @@ $("toggle").addEventListener("click", () => {
 });
 setFamilies();
 render();
+restoreResult();

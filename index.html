@@ -13,7 +13,7 @@
   <main>
     <section class="intro">
       <div><p class="eyebrow">A LITTLE LIFE LIST</p><h1>Your bees, together.</h1><p class="lede">Turn your observation.org life list into a collage of the bees you've seen.</p></div>
-      <div class="import"><label class="button" for="file">Choose your CSV</label><input id="file" type="file" accept=".csv,text/csv" disabled><p id="status" role="status" aria-live="polite">Starting Python…</p></div>
+      <div class="import"><label class="button" for="file">Choose your CSV</label><input id="file" type="file" accept=".csv,text/csv" disabled><p id="status" role="status" aria-live="polite">Starting Python…</p><label class="remember"><input id="remember" type="checkbox"> Remember this collage on this device</label><p class="storage-help">Saves species, dates and review items in this browser, not the CSV.</p><button id="forget" class="forget" type="button">Forget my data</button><p id="storage-status" role="status" aria-live="polite"></p></div>
     </section>
     <section class="collection" aria-labelledby="collection-title">
       <div class="collection-head"><div><p class="eyebrow" id="mode">SAMPLE COLLAGE</p><h2 id="collection-title">A little buzz of bees</h2><p id="summary">A made-up list to explore.</p></div><div class="controls"><label for="search">Find a bee</label><input id="search" type="search" placeholder="Scientific name"><label for="family">Family</label><select id="family"><option value="">All families</option></select><button id="toggle" type="button" aria-pressed="false">List view</button></div></div>
@@ -21,7 +21,7 @@
       <p id="empty" class="empty" hidden>No bees match these filters.</p>
     </section>
     <section id="review-section" class="review" hidden><h2>Needs a closer look <span id="review-count"></span></h2><p>These rows were not counted. Check their names and identification in observation.org.</p><ul id="review"></ul></section>
-    <section id="about" class="about"><h2>Made for bee people.</h2><p>Your CSV stays in this browser and is not saved. Names are matched against a GBIF taxonomy snapshot. This is a mock: the illustrations are generic, not pictures of each species.</p><p>Inspired by <a href="https://github.com/yusuftaleb/everybird">Everybird</a>. Taxonomy: GBIF Secretariat (2023), <a href="https://doi.org/10.15468/39omei">GBIF Backbone Taxonomy</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><span id="catalogue-date"></span>.</p></section>
+    <section id="about" class="about"><h2>Made for bee people.</h2><p>Your CSV stays in this browser and is not saved. You can optionally save the processed collage on this device; anyone using this browser may be able to see it. Names are matched against a GBIF taxonomy snapshot. This is a mock: the illustrations are generic, not pictures of each species.</p><p>Inspired by <a href="https://github.com/yusuftaleb/everybird">Everybird</a>. Taxonomy: GBIF Secretariat (2023), <a href="https://doi.org/10.15468/39omei">GBIF Backbone Taxonomy</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><span id="catalogue-date"></span>.</p></section>
   </main>
   <footer>Everybee <span>Made for the little things.</span></footer>
 </body>
