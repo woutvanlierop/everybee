@@ -2,6 +2,8 @@
 
 An experimental, static bee life-list collage inspired by [Everybird](https://github.com/yusuftaleb/everybird).
 The mock uses generic bee illustrations, not species-specific artwork.
+The collage groups bees by genus; search and family filtering apply to both the
+collage and list views.
 
 ## Use
 

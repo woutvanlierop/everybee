@@ -10,6 +10,9 @@ const sample = [
   {id: "sample-6", name: "Colletes succinctus", family: "Colletidae"},
   {id: "sample-7", name: "Melitta haemorrhoidalis", family: "Melittidae"},
   {id: "sample-8", name: "Megachile centuncularis", family: "Megachilidae"},
+  {id: "sample-9", name: "Bombus pascuorum", family: "Apidae"},
+  {id: "sample-10", name: "Bombus lapidarius", family: "Apidae"},
+  {id: "sample-11", name: "Osmia cornuta", family: "Megachilidae"},
 ];
 let bees = sample;
 let listView = false;
@@ -31,13 +34,26 @@ function render() {
   const collage = $("collage");
   collage.classList.toggle("list", listView);
   collage.replaceChildren();
-  shown.forEach((bee, index) => {
-    const item = element("article", "bee");
-    const illustration = element("span", "bee-art");
-    illustration.setAttribute("aria-hidden", "true");
-    illustration.dataset.variant = String(index % 4);
-    item.append(illustration, element("span", "bee-name", bee.name), element("span", "bee-family", bee.family));
-    collage.append(item);
+  const genera = new Map();
+  shown.forEach(bee => {
+    const genus = bee.name.trim().split(/\s+/)[0];
+    if (!genera.has(genus)) genera.set(genus, []);
+    genera.get(genus).push(bee);
+  });
+  [...genera.entries()].sort(([a], [b]) => a.localeCompare(b)).forEach(([genus, group]) => {
+    const section = element("section", "genus");
+    const heading = element("h3", "genus-name", genus);
+    const cluster = element("div", "genus-bees");
+    group.sort((a, b) => a.name.localeCompare(b.name)).forEach((bee, index) => {
+      const item = element("article", "bee");
+      const illustration = element("span", "bee-art");
+      illustration.setAttribute("aria-hidden", "true");
+      illustration.dataset.variant = String(index % 4);
+      item.append(illustration, element("span", "bee-name", bee.name));
+      cluster.append(item);
+    });
+    section.append(heading, cluster);
+    collage.append(section);
   });
   $("empty").hidden = shown.length > 0;
 }
