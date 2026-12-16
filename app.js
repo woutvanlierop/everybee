@@ -39,6 +39,8 @@ function render() {
   const family = $("family").value;
   const shown = bees.filter(bee => (!family || bee.family === family) && bee.name.toLocaleLowerCase().includes(query));
   const collage = $("collage");
+  const grouped = $("group-genus").checked;
+  artboard.setAttribute("aria-label", grouped ? "Bee collage grouped by genus" : "Bee collage");
   collage.classList.toggle("list", listView);
   const list = $("species-list");
   list.replaceChildren();
@@ -49,11 +51,20 @@ function render() {
     genera.get(genus).push(bee);
   });
   visibleGroups = [...genera.entries()].sort(([a], [b]) => a.localeCompare(b));
-  visibleGroups.forEach(([genus, group]) => {
+  visibleGroups.forEach(([, group]) => group.sort((a, b) => a.name.localeCompare(b.name)));
+  if (!grouped && visibleGroups.length) {
+    const ordered = visibleGroups.map(([, group]) => group);
+    const mixed = [];
+    for (let i = 0; ordered.some(group => i < group.length); i++) {
+      ordered.forEach(group => { if (i < group.length) mixed.push(group[i]); });
+    }
+    visibleGroups = mixed.map(bee => [null, [bee]]);
+  }
+  const listGroups = grouped ? visibleGroups : [[null, visibleGroups.flatMap(([, group]) => group)]];
+  listGroups.forEach(([genus, group]) => {
     const section = element("section", "genus");
-    const heading = element("h3", "genus-name", genus);
     const cluster = element("div", "genus-bees");
-    group.sort((a, b) => a.name.localeCompare(b.name)).forEach((bee, index) => {
+    group.forEach((bee, index) => {
       const item = element("article", "bee");
       const illustration = element("span", "bee-art");
       illustration.setAttribute("aria-hidden", "true");
@@ -61,7 +72,8 @@ function render() {
       item.append(illustration, element("span", "bee-name", bee.name));
       cluster.append(item);
     });
-    section.append(heading, cluster);
+    if (genus) section.append(element("h3", "genus-name", genus));
+    section.append(cluster);
     list.append(section);
   });
   drawCollage();
@@ -144,10 +156,12 @@ function drawCollage(aspectRatio) {
   artboard.replaceChildren();
   if (!visibleGroups.length) return;
 
+  const grouped = $("group-genus").checked;
   const groups = visibleGroups.map(([genus, species], index) => {
     const columns = Math.ceil(Math.sqrt(species.length * 1.4));
     const rows = Math.ceil(species.length / columns);
-    return {genus, species, index, columns, width: columns * 105 + 54, height: rows * 100 + 45};
+    return {genus, species, index, columns, width: grouped ? columns * 105 + 54 : 105,
+      height: grouped ? rows * 100 + 45 : 100};
   }).sort((a, b) => b.height - a.height || b.width - a.width);
   const arrangement = $("arrangement").value;
   const pack = scale => arrangeGroups(groups, width, height, scale, arrangement);
@@ -162,30 +176,32 @@ function drawCollage(aspectRatio) {
   const colours = ["#f0eddf", "#e8eee1", "#f4e9d8", "#e8e9f0", "#f3e5e2"];
   positions.forEach(({group, x, y}) => {
     const cluster = svgElement("g", {transform: `translate(${x} ${y}) scale(${low})`});
-    const w = group.width, h = group.height;
-    const bend = group.index % 2 ? 0.16 : 0.22;
-    const balloon = `M ${w * bend} ${h * 0.04}
-      C ${w * 0.4} 0, ${w * 0.8} 0, ${w * 0.92} ${h * 0.12}
-      C ${w} ${h * 0.23}, ${w} ${h * 0.73}, ${w * 0.92} ${h * 0.88}
-      C ${w * 0.8} ${h}, ${w * 0.3} ${h}, ${w * 0.1} ${h * 0.92}
-      C 0 ${h * 0.84}, 0 ${h * 0.25}, ${w * 0.08} ${h * 0.13}
-      Q ${w * 0.12} ${h * 0.06}, ${w * bend} ${h * 0.04} Z`;
-    cluster.append(svgElement("path", {d: balloon, fill: colours[group.index % colours.length]}));
-    const heading = svgElement("text", {x: group.width / 2, y: 20, "text-anchor": "middle",
-      "font-family": "sans-serif", "font-size": 11, "font-weight": 700, "letter-spacing": 1, fill: "#667062"}, group.genus.toUpperCase());
-    if (group.genus.length > 14) {
-      heading.setAttribute("textLength", String(group.width - 25));
-      heading.setAttribute("lengthAdjust", "spacingAndGlyphs");
+    if (grouped) {
+      const w = group.width, h = group.height;
+      const bend = group.index % 2 ? 0.16 : 0.22;
+      const balloon = `M ${w * bend} ${h * 0.04}
+        C ${w * 0.4} 0, ${w * 0.8} 0, ${w * 0.92} ${h * 0.12}
+        C ${w} ${h * 0.23}, ${w} ${h * 0.73}, ${w * 0.92} ${h * 0.88}
+        C ${w * 0.8} ${h}, ${w * 0.3} ${h}, ${w * 0.1} ${h * 0.92}
+        C 0 ${h * 0.84}, 0 ${h * 0.25}, ${w * 0.08} ${h * 0.13}
+        Q ${w * 0.12} ${h * 0.06}, ${w * bend} ${h * 0.04} Z`;
+      cluster.append(svgElement("path", {d: balloon, fill: colours[group.index % colours.length]}));
+      const heading = svgElement("text", {x: group.width / 2, y: 20, "text-anchor": "middle",
+        "font-family": "sans-serif", "font-size": 11, "font-weight": 700, "letter-spacing": 1, fill: "#667062"}, group.genus.toUpperCase());
+      if (group.genus.length > 14) {
+        heading.setAttribute("textLength", String(group.width - 25));
+        heading.setAttribute("lengthAdjust", "spacingAndGlyphs");
+      }
+      cluster.append(heading);
     }
-    cluster.append(heading);
     group.species.forEach((bee, i) => {
       const col = i % group.columns, row = Math.floor(i / group.columns);
       const rowCount = Math.min(group.columns, group.species.length - row * group.columns);
-      const cx = 17 + (group.columns - rowCount) * 52.5 + col * 105 + 52.5 + (row % 2 ? 18 : 0) + (i % 3 - 1) * 3;
-      const cy = 35 + row * 100 + 32 + (col % 2 ? 5 : 0) + (i % 4 - 1.5) * 2;
+      const cx = grouped ? 17 + (group.columns - rowCount) * 52.5 + col * 105 + 52.5 + (row % 2 ? 18 : 0) + (i % 3 - 1) * 3 : 52.5;
+      const cy = grouped ? 35 + row * 100 + 32 + (col % 2 ? 5 : 0) + (i % 4 - 1.5) * 2 : 46;
       const sticker = svgElement("g", {transform: `translate(${cx} ${cy})`});
       sticker.append(svgElement("title", {}, bee.name));
-      const beeDrawing = svgElement("g", {transform: `rotate(${[-14, 9, -5, 15][i % 4]})`});
+      const beeDrawing = svgElement("g", {transform: `rotate(${[-14, 9, -5, 15][(grouped ? i : group.index) % 4]})`});
       beeDrawing.append(
         svgElement("ellipse", {cx: -16, cy: -15, rx: 17, ry: 13, fill: "#d1e4dc"}),
         svgElement("ellipse", {cx: 16, cy: -15, rx: 17, ry: 13, fill: "#d1e4dc"}),
@@ -358,6 +374,7 @@ $("forget").addEventListener("click", () => {
 });
 $("search").addEventListener("input", render);
 $("family").addEventListener("change", render);
+$("group-genus").addEventListener("change", render);
 $("arrangement").addEventListener("change", () => drawCollage());
 $("toggle").addEventListener("click", () => {
   listView = !listView;

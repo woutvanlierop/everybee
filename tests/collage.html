@@ -71,6 +71,40 @@ frame.addEventListener("load", () => {
           box.top >= rect.top - 0.1 && box.bottom <= rect.bottom + 0.1;
       }), `${mode}: desktop genus is clipped`);
     }
+    const grouping = doc.getElementById("group-genus");
+    grouping.checked = false;
+    grouping.dispatchEvent(new win.Event("change"));
+    for (const mode of ["free", "fit", "oval"]) {
+      arrangement.value = mode;
+      arrangement.dispatchEvent(new win.Event("change"));
+      assert(svg.children.length === 100 && svg.querySelectorAll("title").length === 100,
+        `${mode}: ungrouped collage lost species`);
+      assert([...svg.children].every(group => group.children.length === 1 &&
+        group.firstElementChild.querySelector("title")), `${mode}: genus backgrounds or headings remain`);
+      const rect = svg.getBoundingClientRect();
+      assert([...svg.children].every(group => {
+        const box = group.getBoundingClientRect();
+        return box.left >= rect.left - 0.1 && box.right <= rect.right + 0.1 &&
+          box.top >= rect.top - 0.1 && box.bottom <= rect.bottom + 0.1;
+      }), `${mode}: ungrouped bee is clipped`);
+    }
+    assert(!doc.querySelector("#species-list h3") && doc.querySelectorAll("#species-list .bee").length === 100,
+      "Ungrouped list is incorrect");
+    frame.style.width = "375px";
+    frame.style.height = "812px";
+    win.dispatchEvent(new win.Event("resize"));
+    for (const mode of ["free", "fit", "oval"]) {
+      arrangement.value = mode;
+      arrangement.dispatchEvent(new win.Event("change"));
+      const rect = svg.getBoundingClientRect();
+      assert(svg.querySelectorAll("title").length === 100 && rect.height <= win.innerHeight,
+        `${mode}: phone collage does not fit`);
+      assert([...svg.children].every(group => {
+        const box = group.getBoundingClientRect();
+        return box.left >= rect.left - 0.1 && box.right <= rect.right + 0.1 &&
+          box.top >= rect.top - 0.1 && box.bottom <= rect.bottom + 0.1;
+      }), `${mode}: phone bee is clipped`);
+    }
     doc.getElementById("search").value = "species42";
     doc.getElementById("search").dispatchEvent(new win.Event("input"));
     assert(svg.querySelectorAll("title").length === 1, "Search did not update the collage");
@@ -79,6 +113,12 @@ frame.addEventListener("load", () => {
     assert(Math.abs(svg.viewBox.baseVal.height - 1000 * 190 / 277) < 0.01, "Incorrect PDF aspect ratio");
     assert(svg.querySelectorAll("title").length === 1, "Print did not preserve the filter");
     assert(arrangement.value === "oval", "Print changed the arrangement");
+    assert(!grouping.checked && svg.firstElementChild.children.length === 1,
+      "Print did not preserve ungrouped mode");
+    grouping.checked = true;
+    grouping.dispatchEvent(new win.Event("change"));
+    assert(svg.children.length === 1 && svg.firstElementChild.children.length > 1 &&
+      doc.querySelectorAll("#species-list h3").length === 1, "Grouping could not be restored");
     doc.getElementById("search").value = "no matching species";
     doc.getElementById("search").dispatchEvent(new win.Event("input"));
     assert(doc.getElementById("export").disabled, "Empty collage can be exported");

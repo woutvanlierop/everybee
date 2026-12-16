@@ -31,6 +31,8 @@
 .collage.list #species-list{display:block}
 .controls button:disabled{opacity:.5;cursor:not-allowed}
 .controls .arrangement-label{position:static;width:auto;height:auto;overflow:visible;clip-path:none;align-self:center;font-size:13px;color:var(--muted)}
+.controls .group-label{position:static;width:auto;height:auto;overflow:visible;clip-path:none;align-self:center;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);cursor:pointer}
+.controls .group-label input{width:auto;height:auto;margin:0}
 @page{size:A4 landscape;margin:10mm}
 @media print{
   body{background:white}
