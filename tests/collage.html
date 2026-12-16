@@ -21,14 +21,55 @@ frame.addEventListener("load", () => {
     }));
     win.eval(`showResult(${JSON.stringify({species, rows: 100, review: []})})`);
     const svg = doc.getElementById("artboard");
-    const rect = svg.getBoundingClientRect();
-    assert(svg.querySelectorAll("title").length === 100, "Not all species are shown");
-    assert(svg.children.length === 20, "Species were not grouped by genus");
-    assert(rect.width <= win.innerWidth && rect.height <= win.innerHeight, "Collage exceeds the viewport");
-    for (const group of svg.children) {
-      const box = group.getBoundingClientRect();
-      assert(box.left >= rect.left - 0.1 && box.right <= rect.right + 0.1 &&
-        box.top >= rect.top - 0.1 && box.bottom <= rect.bottom + 0.1, "A genus is clipped");
+    const arrangement = doc.getElementById("arrangement");
+    const layouts = [];
+    for (const mode of ["free", "fit", "oval"]) {
+      arrangement.value = mode;
+      arrangement.dispatchEvent(new win.Event("change"));
+      const rect = svg.getBoundingClientRect();
+      assert(svg.querySelectorAll("title").length === 100, `${mode}: not all species are shown`);
+      assert(svg.children.length === 20, `${mode}: species were not grouped by genus`);
+      assert(rect.width <= win.innerWidth && rect.height <= win.innerHeight, `${mode}: collage exceeds the viewport`);
+      const boxes = [...svg.children].map(group => group.getBoundingClientRect());
+      for (const box of boxes) {
+        assert(box.left >= rect.left - 0.1 && box.right <= rect.right + 0.1 &&
+          box.top >= rect.top - 0.1 && box.bottom <= rect.bottom + 0.1, `${mode}: a genus is clipped`);
+        if (mode === "oval") {
+          for (const x of [box.left, box.right]) for (const y of [box.top, box.bottom]) {
+            assert(((x - rect.left - rect.width / 2) / (rect.width / 2)) ** 2 +
+              ((y - rect.top - rect.height / 2) / (rect.height / 2)) ** 2 < 1.01, "A genus is outside the oval");
+          }
+        }
+      }
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        assert(a.right <= b.left + 0.1 || b.right <= a.left + 0.1 ||
+          a.bottom <= b.top + 0.1 || b.bottom <= a.top + 0.1, `${mode}: genus groups overlap`);
+      }
+      layouts.push([...svg.children].map(group => group.getAttribute("transform")).join(";"));
+    }
+    assert(new Set(layouts).size === 3, "The arrangements did not change the layout");
+    const single = species.filter(bee => bee.name.startsWith("Genus0 "));
+    win.eval(`showResult(${JSON.stringify({species: single, rows: single.length, review: []})})`);
+    const singleBox = svg.firstElementChild.getBoundingClientRect();
+    const singleRect = svg.getBoundingClientRect();
+    assert(Math.abs(singleBox.left + singleBox.width / 2 - singleRect.left - singleRect.width / 2) < 1 &&
+      Math.abs(singleBox.top + singleBox.height / 2 - singleRect.top - singleRect.height / 2) < 1,
+      "A single oval group is not centred");
+    win.eval(`showResult(${JSON.stringify({species, rows: 100, review: []})})`);
+    frame.style.width = "1200px";
+    frame.style.height = "800px";
+    win.dispatchEvent(new win.Event("resize"));
+    for (const mode of ["free", "fit", "oval"]) {
+      arrangement.value = mode;
+      arrangement.dispatchEvent(new win.Event("change"));
+      const rect = svg.getBoundingClientRect();
+      assert(svg.querySelectorAll("title").length === 100, `${mode}: desktop collage lost species`);
+      assert([...svg.children].every(group => {
+        const box = group.getBoundingClientRect();
+        return box.left >= rect.left - 0.1 && box.right <= rect.right + 0.1 &&
+          box.top >= rect.top - 0.1 && box.bottom <= rect.bottom + 0.1;
+      }), `${mode}: desktop genus is clipped`);
     }
     doc.getElementById("search").value = "species42";
     doc.getElementById("search").dispatchEvent(new win.Event("input"));
@@ -37,6 +78,7 @@ frame.addEventListener("load", () => {
     win.dispatchEvent(new win.Event("beforeprint"));
     assert(Math.abs(svg.viewBox.baseVal.height - 1000 * 190 / 277) < 0.01, "Incorrect PDF aspect ratio");
     assert(svg.querySelectorAll("title").length === 1, "Print did not preserve the filter");
+    assert(arrangement.value === "oval", "Print changed the arrangement");
     doc.getElementById("search").value = "no matching species";
     doc.getElementById("search").dispatchEvent(new win.Event("input"));
     assert(doc.getElementById("export").disabled, "Empty collage can be exported");

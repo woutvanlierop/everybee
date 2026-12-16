@@ -4,7 +4,9 @@ An experimental, static bee life-list collage inspired by [Everybird](https://gi
 The mock uses generic bee illustrations, not species-specific artwork.
 The collage groups bees by genus; search and family filtering apply to both the
 collage and list views.
-The collage scales to fit within the screen, including for large lists; use list
+Choose **Free** for a looser arrangement, **Fit** for compact rows, or **Oval**
+to place the genus groups inside an oval. The same arrangement and filters are
+used for PDF export. The collage scales to fit within the screen, including for large lists; use list
 view when labels become too small. Export PDF opens the browser's print dialog:
 choose **Save as PDF**. It prints the currently filtered collage on one A4
 landscape page, even if list view is selected.

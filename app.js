@@ -76,6 +76,66 @@ function svgElement(tag, attributes = {}, text = "") {
   return node;
 }
 
+function arrangeGroups(groups, width, height, scale, arrangement) {
+  const gap = (arrangement === "free" ? 22 : 12) * scale;
+  const positions = [];
+  if (arrangement === "oval" && groups.length === 1) {
+    const group = groups[0];
+    const w = group.width * scale, h = group.height * scale;
+    if (((w + 2 * gap) / width) ** 2 + ((h + 2 * gap) / height) ** 2 > 1) return null;
+    return [{group, x: (width - w) / 2, y: (height - h) / 2, w, h}];
+  }
+  let y = arrangement === "oval" ? height * 0.025 : gap;
+  let next = 0;
+  let row = 0;
+  while (next < groups.length) {
+    const rowHeight = (groups[next].height + (arrangement === "free" ? 24 : 0)) * scale;
+    if (y + rowHeight + gap > height) return null;
+    let left = gap, right = width - gap;
+    if (arrangement === "oval") {
+      const top = 2 * y / height - 1;
+      const bottom = 2 * (y + rowHeight) / height - 1;
+      const edge = Math.max(Math.abs(top), Math.abs(bottom));
+      if (edge >= 1) return null;
+      const halfWidth = width / 2 * Math.sqrt(1 - edge * edge);
+      left = width / 2 - halfWidth + gap;
+      right = width / 2 + halfWidth - gap;
+    }
+    let x = left;
+    const start = positions.length;
+    while (next < groups.length) {
+      const group = groups[next];
+      const w = group.width * scale, h = group.height * scale;
+      if (x + w > right) break;
+      const stagger = arrangement === "free" ? (group.index * 17 % 25) * scale : 0;
+      positions.push({group, x, y: y + stagger, w, h});
+      x += w + gap;
+      next++;
+    }
+    if (positions.length === start) return null;
+    const remainder = right - (x - gap);
+    const shift = arrangement === "free" ? remainder * (row % 2 ? 0.65 : 0.25) : remainder / 2;
+    for (let i = start; i < positions.length; i++) positions[i].x += shift;
+    y += rowHeight + gap;
+    row++;
+  }
+  if (arrangement !== "oval") {
+    const bottom = Math.max(...positions.map(p => p.y + p.h));
+    const shiftY = (height - bottom - gap) / 2;
+    positions.forEach(p => { p.y += shiftY; });
+  } else {
+    const top = Math.min(...positions.map(p => p.y));
+    const bottom = Math.max(...positions.map(p => p.y + p.h));
+    const shiftY = (height - bottom - top) / 2;
+    const inside = (x, y) => ((x - width / 2) / (width / 2)) ** 2 + ((y - height / 2) / (height / 2)) ** 2 <= 1;
+    if (positions.every(p => [p.x, p.x + p.w].every(x =>
+      [p.y + shiftY, p.y + p.h + shiftY].every(y => inside(x, y))))) {
+      positions.forEach(p => { p.y += shiftY; });
+    }
+  }
+  return positions;
+}
+
 function drawCollage(aspectRatio) {
   const width = 1000;
   const rect = artboard.getBoundingClientRect();
@@ -89,25 +149,8 @@ function drawCollage(aspectRatio) {
     const rows = Math.ceil(species.length / columns);
     return {genus, species, index, columns, width: columns * 105 + 54, height: rows * 100 + 45};
   }).sort((a, b) => b.height - a.height || b.width - a.width);
-  function pack(scale) {
-    const gap = 12 * scale;
-    let x = gap, y = gap, rowHeight = 0;
-    const positions = [];
-    for (const group of groups) {
-      const w = group.width * scale, h = group.height * scale;
-      if (w + gap * 2 > width || h + gap * 2 > height) return null;
-      if (x + w + gap > width) {
-        x = gap;
-        y += rowHeight + gap;
-        rowHeight = 0;
-      }
-      if (y + h + gap > height) return null;
-      positions.push({group, x, y, w, h});
-      x += w + gap;
-      rowHeight = Math.max(rowHeight, h);
-    }
-    return positions;
-  }
+  const arrangement = $("arrangement").value;
+  const pack = scale => arrangeGroups(groups, width, height, scale, arrangement);
   let low = 0, high = 4;
   for (let i = 0; i < 32; i++) {
     const middle = (low + high) / 2;
@@ -116,18 +159,18 @@ function drawCollage(aspectRatio) {
   }
   const positions = pack(low);
   if (!positions) return;
-  const gap = 12 * low;
-  const bounds = positions.reduce((acc, p) => ({
-    right: Math.max(acc.right, p.x + p.w),
-    bottom: Math.max(acc.bottom, p.y + p.h),
-  }), {right: 0, bottom: 0});
-  const offsetX = (width - bounds.right - gap) / 2;
-  const offsetY = (height - bounds.bottom - gap) / 2;
   const colours = ["#f0eddf", "#e8eee1", "#f4e9d8", "#e8e9f0", "#f3e5e2"];
   positions.forEach(({group, x, y}) => {
-    const cluster = svgElement("g", {transform: `translate(${x + offsetX} ${y + offsetY}) scale(${low})`});
-    cluster.append(svgElement("rect", {x: 0, y: 0, width: group.width, height: group.height,
-      rx: Math.min(group.width, group.height) * 0.32, fill: colours[group.index % colours.length]}));
+    const cluster = svgElement("g", {transform: `translate(${x} ${y}) scale(${low})`});
+    const w = group.width, h = group.height;
+    const bend = group.index % 2 ? 0.16 : 0.22;
+    const balloon = `M ${w * bend} ${h * 0.04}
+      C ${w * 0.4} 0, ${w * 0.8} 0, ${w * 0.92} ${h * 0.12}
+      C ${w} ${h * 0.23}, ${w} ${h * 0.73}, ${w * 0.92} ${h * 0.88}
+      C ${w * 0.8} ${h}, ${w * 0.3} ${h}, ${w * 0.1} ${h * 0.92}
+      C 0 ${h * 0.84}, 0 ${h * 0.25}, ${w * 0.08} ${h * 0.13}
+      Q ${w * 0.12} ${h * 0.06}, ${w * bend} ${h * 0.04} Z`;
+    cluster.append(svgElement("path", {d: balloon, fill: colours[group.index % colours.length]}));
     const heading = svgElement("text", {x: group.width / 2, y: 20, "text-anchor": "middle",
       "font-family": "sans-serif", "font-size": 11, "font-weight": 700, "letter-spacing": 1, fill: "#667062"}, group.genus.toUpperCase());
     if (group.genus.length > 14) {
@@ -138,16 +181,20 @@ function drawCollage(aspectRatio) {
     group.species.forEach((bee, i) => {
       const col = i % group.columns, row = Math.floor(i / group.columns);
       const rowCount = Math.min(group.columns, group.species.length - row * group.columns);
-      const cx = 17 + (group.columns - rowCount) * 52.5 + col * 105 + 52.5 + (row % 2 ? 18 : 0);
-      const cy = 35 + row * 100 + 32 + (col % 2 ? 5 : 0);
+      const cx = 17 + (group.columns - rowCount) * 52.5 + col * 105 + 52.5 + (row % 2 ? 18 : 0) + (i % 3 - 1) * 3;
+      const cy = 35 + row * 100 + 32 + (col % 2 ? 5 : 0) + (i % 4 - 1.5) * 2;
       const sticker = svgElement("g", {transform: `translate(${cx} ${cy})`});
       sticker.append(svgElement("title", {}, bee.name));
       const beeDrawing = svgElement("g", {transform: `rotate(${[-14, 9, -5, 15][i % 4]})`});
       beeDrawing.append(
         svgElement("ellipse", {cx: -16, cy: -15, rx: 17, ry: 13, fill: "#d1e4dc"}),
         svgElement("ellipse", {cx: 16, cy: -15, rx: 17, ry: 13, fill: "#d1e4dc"}),
+        svgElement("path", {d: "M-14,-4 L-24,1 M-15,5 L-26,11 M14,-4 L24,1 M15,5 L26,11 M-5,-16 Q-9,-27 -14,-27 M5,-16 Q9,-27 14,-27",
+          fill: "none", stroke: "#302f25", "stroke-width": 2, "stroke-linecap": "round"}),
         svgElement("ellipse", {cx: 0, cy: 7, rx: 19, ry: 24, fill: "#dfb649"}),
-        svgElement("ellipse", {cx: 0, cy: 7, rx: 14, ry: 19, fill: "#dfb649", stroke: "#302f25", "stroke-width": 3})
+        svgElement("ellipse", {cx: 0, cy: 7, rx: 14, ry: 19, fill: "#dfb649", stroke: "#302f25", "stroke-width": 3}),
+        svgElement("path", {d: "M-13,1 Q0,6 13,1 M-13,13 Q0,18 13,13",
+          fill: "none", stroke: "#302f25", "stroke-width": 4})
       );
       sticker.append(beeDrawing);
       const label = svgElement("text", {x: 0, y: 48, "text-anchor": "middle", "font-family": "sans-serif",
@@ -311,6 +358,7 @@ $("forget").addEventListener("click", () => {
 });
 $("search").addEventListener("input", render);
 $("family").addEventListener("change", render);
+$("arrangement").addEventListener("change", () => drawCollage());
 $("toggle").addEventListener("click", () => {
   listView = !listView;
   $("toggle").setAttribute("aria-pressed", String(listView));

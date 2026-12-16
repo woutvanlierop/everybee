@@ -30,6 +30,7 @@
 .collage.list #artboard{display:none}
 .collage.list #species-list{display:block}
 .controls button:disabled{opacity:.5;cursor:not-allowed}
+.controls .arrangement-label{position:static;width:auto;height:auto;overflow:visible;clip-path:none;align-self:center;font-size:13px;color:var(--muted)}
 @page{size:A4 landscape;margin:10mm}
 @media print{
   body{background:white}
