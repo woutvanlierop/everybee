@@ -2,23 +2,24 @@
 
 const $ = id => document.getElementById(id);
 const sample = [
-  {id: "sample-1", name: "Bombus terrestris", family: "Apidae"},
-  {id: "sample-2", name: "Apis mellifera", family: "Apidae"},
-  {id: "sample-3", name: "Osmia bicornis", family: "Megachilidae"},
-  {id: "sample-4", name: "Andrena fulva", family: "Andrenidae"},
-  {id: "sample-5", name: "Halictus rubicundus", family: "Halictidae"},
-  {id: "sample-6", name: "Colletes succinctus", family: "Colletidae"},
-  {id: "sample-7", name: "Melitta haemorrhoidalis", family: "Melittidae"},
-  {id: "sample-8", name: "Megachile centuncularis", family: "Megachilidae"},
-  {id: "sample-9", name: "Bombus pascuorum", family: "Apidae"},
-  {id: "sample-10", name: "Bombus lapidarius", family: "Apidae"},
-  {id: "sample-11", name: "Osmia cornuta", family: "Megachilidae"},
+  {id: "sample-1", name: "Bombus terrestris", family: "Apidae", female_body_length_mm: 14.593, body_length_basis: "species"},
+  {id: "sample-2", name: "Apis mellifera", family: "Apidae", female_body_length_mm: 10.306, body_length_basis: "species"},
+  {id: "sample-3", name: "Osmia bicornis", family: "Megachilidae", female_body_length_mm: 11.646, body_length_basis: "species"},
+  {id: "sample-4", name: "Andrena fulva", family: "Andrenidae", female_body_length_mm: 11.654, body_length_basis: "species"},
+  {id: "sample-5", name: "Halictus rubicundus", family: "Halictidae", female_body_length_mm: 10.3, body_length_basis: "species"},
+  {id: "sample-6", name: "Colletes succinctus", family: "Colletidae", female_body_length_mm: 10.33, body_length_basis: "genus"},
+  {id: "sample-7", name: "Melitta haemorrhoidalis", family: "Melittidae", female_body_length_mm: 10.56, body_length_basis: "family"},
+  {id: "sample-8", name: "Megachile centuncularis", family: "Megachilidae", female_body_length_mm: 9.488, body_length_basis: "genus"},
+  {id: "sample-9", name: "Bombus pascuorum", family: "Apidae", female_body_length_mm: 12.791, body_length_basis: "species"},
+  {id: "sample-10", name: "Bombus lapidarius", family: "Apidae", female_body_length_mm: 11.611, body_length_basis: "species"},
+  {id: "sample-11", name: "Osmia cornuta", family: "Megachilidae", female_body_length_mm: 8.854, body_length_basis: "genus"},
 ];
 let bees = sample;
 let listView = false;
 let importId = 0;
 let currentResult = null;
 const storageKey = "everybee.collage.v1";
+const referenceBodyLengthMm = 12;
 const worker = new Worker("worker.js");
 const file = $("file");
 const remember = $("remember");
@@ -86,6 +87,11 @@ function svgElement(tag, attributes = {}, text = "") {
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
   if (text) node.textContent = text;
   return node;
+}
+
+function bodyLengthScale(bee) {
+  const length = Number(bee.female_body_length_mm);
+  return Number.isFinite(length) && length > 0 ? length / referenceBodyLengthMm : 1;
 }
 
 function arrangeGroups(groups, width, height, scale, arrangement) {
@@ -160,8 +166,12 @@ function drawCollage(aspectRatio) {
   const groups = visibleGroups.map(([genus, species], index) => {
     const columns = Math.ceil(Math.sqrt(species.length * 1.4));
     const rows = Math.ceil(species.length / columns);
-    return {genus, species, index, columns, width: grouped ? columns * 105 + 54 : 105,
-      height: grouped ? rows * 100 + 45 : 100};
+    const largestBee = Math.max(...species.map(bodyLengthScale));
+    const cellWidth = Math.max(105, 70 * largestBee);
+    const cellHeight = Math.max(100, 62 * largestBee + 8);
+    return {genus, species, index, columns, cellWidth, cellHeight,
+      width: grouped ? columns * cellWidth + 54 : cellWidth,
+      height: grouped ? rows * cellHeight + 50 : cellHeight};
   }).sort((a, b) => b.height - a.height || b.width - a.width);
   const arrangement = $("arrangement").value;
   const pack = scale => arrangeGroups(groups, width, height, scale, arrangement);
@@ -197,11 +207,21 @@ function drawCollage(aspectRatio) {
     group.species.forEach((bee, i) => {
       const col = i % group.columns, row = Math.floor(i / group.columns);
       const rowCount = Math.min(group.columns, group.species.length - row * group.columns);
-      const cx = grouped ? 17 + (group.columns - rowCount) * 52.5 + col * 105 + 52.5 + (row % 2 ? 18 : 0) + (i % 3 - 1) * 3 : 52.5;
-      const cy = grouped ? 35 + row * 100 + 32 + (col % 2 ? 5 : 0) + (i % 4 - 1.5) * 2 : 46;
+      const cx = grouped ? 17 + (group.columns - rowCount) * group.cellWidth / 2 +
+        col * group.cellWidth + group.cellWidth / 2 + (row % 2 ? 18 : 0) + (i % 3 - 1) * 3 : group.cellWidth / 2;
+      const cy = grouped ? 35 + row * group.cellHeight + Math.max(32, group.cellHeight / 2) +
+        (col % 2 ? 5 : 0) + (i % 4 - 1.5) * 2 :
+        group.cellHeight > 100 ? group.cellHeight / 2 : 46;
       const sticker = svgElement("g", {transform: `translate(${cx} ${cy})`});
-      sticker.append(svgElement("title", {}, bee.name));
-      const beeDrawing = svgElement("g", {transform: `rotate(${[-14, 9, -5, 15][(grouped ? i : group.index) % 4]})`});
+      const bodyLength = Number(bee.female_body_length_mm);
+      const sizeMm = Number.isFinite(bodyLength) && bodyLength > 0 ? bodyLength : referenceBodyLengthMm;
+      const basis = {species: "species", genus: "genus", family: "family", all_bees: "bee-wide"}[bee.body_length_basis];
+      const sizeDescription = basis ? `${basis} mean` : "reference size";
+      sticker.append(svgElement("title", {},
+        `${bee.name} · female body length ${sizeMm.toFixed(1)} mm (${sizeDescription})`));
+      const beeDrawing = svgElement("g", {class: "bee-drawing",
+        "data-body-length-mm": sizeMm,
+        transform: `rotate(${[-14, 9, -5, 15][(grouped ? i : group.index) % 4]}) scale(${bodyLengthScale(bee)})`});
       beeDrawing.append(
         svgElement("ellipse", {cx: -16, cy: -15, rx: 17, ry: 13, fill: "#d1e4dc"}),
         svgElement("ellipse", {cx: 16, cy: -15, rx: 17, ry: 13, fill: "#d1e4dc"}),

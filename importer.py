@@ -93,7 +93,9 @@ def parse_csv(text, catalogue):
             previous = matched.get(key)
             if previous is None:
                 bird = species[key]
-                matched[key] = {"id": key, "name": bird["name"], "family": bird["family"], "date": observed}
+                matched[key] = {"id": key, "name": bird["name"], "family": bird["family"], "date": observed,
+                                "female_body_length_mm": bird.get("female_body_length_mm"),
+                                "body_length_basis": bird.get("body_length_basis")}
             elif observed and (not previous["date"] or observed < previous["date"]):
                 previous["date"] = observed
     except csv.Error as exc:

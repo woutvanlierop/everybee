@@ -1,9 +1,12 @@
 """Build an immutable local snapshot from the public GBIF species API."""
 
+import csv
 import json
+import math
 import os
 import tempfile
 import time
+from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -13,10 +16,22 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "data" / "bee-catalogue.json"
+BODY_LENGTHS = ROOT / "data" / "female-bee-lengths.csv"
 API = "https://api.gbif.org/v1/species"
 DATASET = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c"
 FAMILIES = ("Apidae", "Andrenidae", "Colletidae", "Halictidae", "Megachilidae", "Melittidae", "Stenotritidae")
 PAGE_SIZE = 1000
+BODY_LENGTH_SOURCE = {
+    "dataset": "Global dataset of bee and hoverfly body weight (mg) and co-varying traits",
+    "citation": "Kendall et al. (2019), Pollinator size and its consequences: Robust estimates of body size in pollinating insects.",
+    "doi": "https://doi.org/10.1002/ece3.4835",
+    "data_url": "https://hdl.handle.net/1959.11/62414",
+    "source_file": "https://github.com/liamkendall/pollimetry/blob/5234bba4373342c907d393e78768e929d98617b8/data/pollimetry_dataset.rdata",
+    "license": "CC0 1.0",
+    "measurement": "Mean body length (BL, mm) of female specimens.",
+    "retrieved": "2026-12-16",
+    "fallback": "Species mean, then genus mean, family mean, then mean across measured bee species.",
+}
 
 
 def get_json(path, params):
@@ -64,6 +79,71 @@ def status_records(family, family_key, status):
             raise ValueError(f"GBIF returned an empty page for {family}.")
 
 
+def read_female_body_lengths():
+    required = {"family", "genus", "name", "female_body_length_mm", "sample_size"}
+    records = []
+    seen = set()
+    with BODY_LENGTHS.open(encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file)
+        if not reader.fieldnames or not required.issubset(reader.fieldnames):
+            raise ValueError(f"{BODY_LENGTHS} is missing required columns.")
+        for row in reader:
+            name = row["name"].strip()
+            genus = row["genus"].strip()
+            family = row["family"].strip()
+            try:
+                body_length = float(row["female_body_length_mm"])
+                sample_size = int(row["sample_size"])
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Invalid female body-length record for {name}.") from exc
+            key = name.casefold()
+            if (not name or name.split()[0] != genus or not family
+                    or not math.isfinite(body_length) or body_length <= 0 or sample_size <= 0
+                    or key in seen):
+                raise ValueError(f"Invalid or duplicate female body-length record for {name}.")
+            seen.add(key)
+            records.append({
+                "family": family,
+                "genus": genus,
+                "name": name,
+                "female_body_length_mm": body_length,
+                "sample_size": sample_size,
+            })
+    if not records:
+        raise ValueError(f"No female body-length records found in {BODY_LENGTHS}.")
+    return records
+
+
+def add_female_body_lengths(species, measurements):
+    by_name = {row["name"].casefold(): row for row in measurements}
+    by_genus = defaultdict(list)
+    by_family = defaultdict(list)
+    for row in measurements:
+        length = row["female_body_length_mm"]
+        by_genus[row["genus"]].append(length)
+        by_family[row["family"]].append(length)
+    bee_mean = math.fsum(row["female_body_length_mm"] for row in measurements) / len(measurements)
+
+    for row in species:
+        measured = by_name.get(row["name"].casefold())
+        genus_lengths = by_genus.get(row["name"].split()[0])
+        if measured:
+            length = measured["female_body_length_mm"]
+            basis = "species"
+        elif genus_lengths:
+            length = math.fsum(genus_lengths) / len(genus_lengths)
+            basis = "genus"
+        elif by_family.get(row["family"]):
+            length = math.fsum(by_family[row["family"]]) / len(by_family[row["family"]])
+            basis = "family"
+        else:
+            length = bee_mean
+            basis = "all_bees"
+        row["female_body_length_mm"] = round(length, 3)
+        row["body_length_basis"] = basis
+    return species
+
+
 def build():
     species = {}
     for family in FAMILIES:
@@ -81,9 +161,11 @@ def build():
         print(f"{family}: {count} accepted species", flush=True)
         if missing_names:
             print(f"{family}: {missing_names} records without a canonical name excluded", flush=True)
+    rows = sorted(species.values(), key=lambda row: row["id"])
+    add_female_body_lengths(rows, read_female_body_lengths())
     return {"version": 1, "source": "GBIF Backbone Taxonomy", "dataset": DATASET,
             "retrieved": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "families": list(FAMILIES), "species": sorted(species.values(), key=lambda row: row["id"])}
+            "families": list(FAMILIES), "body_length_source": BODY_LENGTH_SOURCE, "species": rows}
 
 
 def main():

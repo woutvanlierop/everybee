@@ -13,6 +13,34 @@ class CatalogueBuilderTests(unittest.TestCase):
         self.assertEqual(len(keys), len(species))
         self.assertEqual({row["family"] for row in species}, set(build_catalogue.FAMILIES))
         self.assertNotIn("synonyms", catalogue)
+        self.assertTrue(all(row["female_body_length_mm"] > 0 for row in species))
+        self.assertEqual({row["body_length_basis"] for row in species},
+                         {"species", "genus", "family", "all_bees"})
+
+    def test_body_length_fallback_uses_genus_then_family_then_bee_mean(self):
+        species = [
+            {"name": "Bombus terrestris", "family": "Apidae"},
+            {"name": "Bombus impatiens", "family": "Apidae"},
+            {"name": "Xylocopa violacea", "family": "Apidae"},
+            {"name": "Stenotritus pubescens", "family": "Stenotritidae"},
+        ]
+        measurements = [
+            {"name": "Bombus terrestris", "genus": "Bombus", "family": "Apidae",
+             "female_body_length_mm": 10.0},
+            {"name": "Bombus lucorum", "genus": "Bombus", "family": "Apidae",
+             "female_body_length_mm": 14.0},
+            {"name": "Amegilla cingulata", "genus": "Amegilla", "family": "Apidae",
+             "female_body_length_mm": 20.0},
+            {"name": "Andrena flavipes", "genus": "Andrena", "family": "Andrenidae",
+             "female_body_length_mm": 8.0},
+        ]
+
+        result = build_catalogue.add_female_body_lengths(species, measurements)
+
+        self.assertEqual((result[0]["female_body_length_mm"], result[0]["body_length_basis"]), (10.0, "species"))
+        self.assertEqual((result[1]["female_body_length_mm"], result[1]["body_length_basis"]), (12.0, "genus"))
+        self.assertEqual((result[2]["female_body_length_mm"], result[2]["body_length_basis"]), (14.667, "family"))
+        self.assertEqual((result[3]["female_body_length_mm"], result[3]["body_length_basis"]), (13.0, "all_bees"))
 
     def test_pagination_requires_consistent_complete_results(self):
         record = {"datasetKey": build_catalogue.DATASET, "family": "Apidae", "rank": "SPECIES", "taxonomicStatus": "ACCEPTED"}

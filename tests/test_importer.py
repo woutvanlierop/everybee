@@ -5,8 +5,10 @@ from importer import parse_csv
 
 CATALOGUE = {
     "species": [
-        {"id": 1, "name": "Bombus terrestris", "family": "Apidae"},
-        {"id": 2, "name": "Andrena fulva", "family": "Andrenidae"},
+        {"id": 1, "name": "Bombus terrestris", "family": "Apidae",
+         "female_body_length_mm": 12.5, "body_length_basis": "species"},
+        {"id": 2, "name": "Andrena fulva", "family": "Andrenidae",
+         "female_body_length_mm": 9.0, "body_length_basis": "genus"},
     ],
 }
 HEADER = "name,scientific name,group,date first observed,date last observed,number of observations,number of individuals,number of photos,number of sounds,species type\n"
@@ -18,6 +20,8 @@ class ImporterTests(unittest.TestCase):
                            "Bee,Bombus terrestris,Bees,2023-04-02,,,,,,soort\n", CATALOGUE)
         self.assertEqual(len(result["species"]), 1)
         self.assertEqual(result["species"][0]["date"], "2023-04-02")
+        self.assertEqual(result["species"][0]["female_body_length_mm"], 12.5)
+        self.assertEqual(result["species"][0]["body_length_basis"], "species")
         self.assertEqual(result["review"], [])
 
     def test_synonyms_in_older_catalogues_are_ignored(self):

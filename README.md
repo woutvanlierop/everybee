@@ -41,6 +41,22 @@ include observation-level certainty, so a species without such a field is not
 claimed to have been individually verified. Only the earliest valid
 first-observed date is retained for each species.
 
+The catalogue also stores mean female body length in millimetres. Species
+means are calculated from female specimens in Kendall et al.'s global
+pollinator-size dataset; species without direct measurements use the mean for
+their genus, then the family, then the overall mean of measured bee species.
+Each catalogue row records the level used in `body_length_basis`. The checked-in
+`data/female-bee-lengths.csv` contains the derived means and specimen counts for
+the 160 measured bee species in the source snapshot; the source dataset covers
+fewer genera than the taxonomy catalogue, so family and bee-wide fallbacks are
+labelled rather than presented as species measurements. The original dataset is
+available from the [University of New England repository](https://hdl.handle.net/1959.11/62414)
+and is licensed [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+Citation: Kendall et al. (2019), [Pollinator size and its consequences:
+Robust estimates of body size in pollinating insects](https://doi.org/10.1002/ece3.4835).
+The generic bee drawings scale proportionally to the catalogue body-length
+values; 12 mm is the illustration's reference size.
+
 ## Development
 
 Python 3.9 or later is required for the catalogue builder and tests. No Python
@@ -59,7 +75,8 @@ The catalogue builder downloads public GBIF Backbone Taxonomy data for Apidae,
 Andrenidae, Colletidae, Halictidae, Megachilidae, Melittidae and Stenotritidae.
 It fetches accepted species only, records the source and
 retrieval time, and replaces the snapshot only after a complete successful
-download. Taxonomic classifications can change; review snapshot changes before
+download. It enriches each species with the checked-in female-size snapshot.
+Taxonomic classifications can change; review snapshot changes before
 publishing. It never reads users' CSV files. Source: GBIF Secretariat (2023),
 [GBIF Backbone Taxonomy](https://doi.org/10.15468/39omei), CC BY 4.0; the
 snapshot records its access date.

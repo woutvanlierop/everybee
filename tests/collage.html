@@ -18,10 +18,17 @@ frame.addEventListener("load", () => {
   try {
     const species = Array.from({length: 100}, (_, i) => ({
       id: String(i), name: `Genus${Math.floor(i / 5)} species${i}`, family: "Apidae", date: null,
+      female_body_length_mm: i % 2 ? 18 : 6, body_length_basis: "species",
     }));
     win.eval(`showResult(${JSON.stringify({species, rows: 100, review: []})})`);
     const svg = doc.getElementById("artboard");
     const arrangement = doc.getElementById("arrangement");
+    const sizeScale = length => {
+      const drawing = svg.querySelector(`[data-body-length-mm="${length}"]`);
+      assert(drawing, `Missing ${length} mm bee`);
+      return Number(drawing.getAttribute("transform").match(/scale\(([^)]+)\)/)[1]);
+    };
+    assert(sizeScale(6) === 0.5 && sizeScale(18) === 1.5, "Bee illustrations do not scale with female body length");
     const layouts = [];
     for (const mode of ["free", "fit", "oval"]) {
       arrangement.value = mode;
