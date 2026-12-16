@@ -21,6 +21,19 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual(result["species"][0]["date"], "2023-04-02")
         self.assertEqual(result["review"], [])
 
+    def test_accepted_name_takes_priority_over_conflicting_synonym(self):
+        catalogue = {**CATALOGUE, "synonyms": CATALOGUE["synonyms"] + [["Bombus terrestris", "2"]]}
+        result = parse_csv(HEADER + "Bee,bombus terrestris,Bees,2024-06-01,,,,,,soort\n", catalogue)
+        self.assertEqual([species["id"] for species in result["species"]], ["1"])
+        self.assertEqual(result["review"], [])
+
+    def test_duplicate_accepted_names_remain_ambiguous(self):
+        catalogue = {**CATALOGUE, "species": CATALOGUE["species"] +
+                     [{"id": 3, "name": "Bombus terrestris", "family": "Apidae"}]}
+        result = parse_csv(HEADER + "Bee,Bombus terrestris,Bees,2024-06-01,,,,,,soort\n", catalogue)
+        self.assertEqual(result["species"], [])
+        self.assertEqual(result["review"][0]["reason"], "Ambiguous catalogue match")
+
     def test_unknown_ambiguous_subspecies_and_invalid_date_need_review(self):
         result = parse_csv(HEADER + "Bee,Unknown species,Bees,2024-01-01,,,,,,soort\n"
                            "Bee,Ambigua example,Bees,2024-01-01,,,,,,species\n"

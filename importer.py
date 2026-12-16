@@ -25,10 +25,12 @@ def catalogue_index(catalogue):
             raise ValueError("The catalogue contains duplicate species IDs.")
         species[key] = row
         names.setdefault(normalise(row["name"]), set()).add(key)
+    accepted_names = set(names)
     for name, key in catalogue["synonyms"]:
         key = str(key)
-        if key in species:
-            names.setdefault(normalise(name), set()).add(key)
+        name = normalise(name)
+        if key in species and name not in accepted_names:
+            names.setdefault(name, set()).add(key)
     return species, names
 
 

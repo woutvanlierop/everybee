@@ -32,9 +32,11 @@ normal web requests. The page also loads fonts from Google Fonts. An internet
 connection is needed to load the application.
 
 The importer matches scientific names to a local GBIF snapshot of seven bee
-families. Exact, unambiguous species and synonyms count once. Unmatched names,
+families. Exact accepted names take priority over conflicting synonyms; other
+unambiguous synonyms count once with their accepted species. Unmatched names,
 ambiguous matches, subspecies, aggregates and explicitly uncertain records are
-listed for review, not guessed. The species export does not necessarily
+listed for review, not guessed. An accepted-name match may not reflect a
+historical synonym intended by the source. The species export does not necessarily
 include observation-level certainty, so a species without such a field is not
 claimed to have been individually verified. Only the earliest valid
 first-observed date is retained for each species.
