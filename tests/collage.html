@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Everybee collage tests</title></head>
+<body>
+<h1>Collage tests</h1>
+<pre id="result">Running…</pre>
+<iframe id="app" src="../index.html" title="Test application" style="width:375px;height:812px;border:0"></iframe>
+<script>
+"use strict";
+const frame = document.getElementById("app");
+frame.addEventListener("load", () => {
+  const win = frame.contentWindow;
+  const doc = frame.contentDocument;
+  const result = document.getElementById("result");
+  function assert(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+  try {
+    const species = Array.from({length: 100}, (_, i) => ({
+      id: String(i), name: `Genus${Math.floor(i / 5)} species${i}`, family: "Apidae", date: null,
+    }));
+    win.eval(`showResult(${JSON.stringify({species, rows: 100, review: []})})`);
+    const svg = doc.getElementById("artboard");
+    const rect = svg.getBoundingClientRect();
+    assert(svg.querySelectorAll("title").length === 100, "Not all species are shown");
+    assert(svg.children.length === 20, "Species were not grouped by genus");
+    assert(rect.width <= win.innerWidth && rect.height <= win.innerHeight, "Collage exceeds the viewport");
+    for (const group of svg.children) {
+      const box = group.getBoundingClientRect();
+      assert(box.left >= rect.left - 0.1 && box.right <= rect.right + 0.1 &&
+        box.top >= rect.top - 0.1 && box.bottom <= rect.bottom + 0.1, "A genus is clipped");
+    }
+    doc.getElementById("search").value = "species42";
+    doc.getElementById("search").dispatchEvent(new win.Event("input"));
+    assert(svg.querySelectorAll("title").length === 1, "Search did not update the collage");
+    doc.getElementById("toggle").click();
+    win.dispatchEvent(new win.Event("beforeprint"));
+    assert(Math.abs(svg.viewBox.baseVal.height - 1000 * 190 / 277) < 0.01, "Incorrect PDF aspect ratio");
+    assert(svg.querySelectorAll("title").length === 1, "Print did not preserve the filter");
+    doc.getElementById("search").value = "no matching species";
+    doc.getElementById("search").dispatchEvent(new win.Event("input"));
+    assert(doc.getElementById("export").disabled, "Empty collage can be exported");
+    result.textContent = "PASS";
+  } catch (error) {
+    result.textContent = `FAIL: ${error.message}`;
+    console.error(error);
+  }
+});
+</script>
+</body>
+</html>

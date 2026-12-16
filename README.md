@@ -4,6 +4,10 @@ An experimental, static bee life-list collage inspired by [Everybird](https://gi
 The mock uses generic bee illustrations, not species-specific artwork.
 The collage groups bees by genus; search and family filtering apply to both the
 collage and list views.
+The collage scales to fit within the screen, including for large lists; use list
+view when labels become too small. Export PDF opens the browser's print dialog:
+choose **Save as PDF**. It prints the currently filtered collage on one A4
+landscape page, even if list view is selected.
 
 ## Use
 
@@ -42,6 +46,10 @@ packages are required.
 python -m unittest discover -s tests -v
 python scripts/build_catalogue.py
 ```
+
+For the browser collage checks, run `python -m http.server` from the repository
+root, then open `http://localhost:8000/tests/collage.html`. The page uses
+synthetic species and reports PASS or the failed check.
 
 The catalogue builder downloads public GBIF Backbone Taxonomy data for Apidae,
 Andrenidae, Colletidae, Halictidae, Megachilidae, Melittidae and Stenotritidae.
