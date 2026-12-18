@@ -3,6 +3,8 @@
 An experimental, static bee life-list collage inspired by [Everybird](https://github.com/yusuftaleb/everybird).
 The mock uses generic bee illustrations, not species-specific artwork.
 Use **Group by genus** to toggle genus clusters and their coloured backgrounds.
+Use **Show species names** to show or hide labels on the collage and PDF; names
+remain visible in list view and on hover.
 Search and family filtering apply to both the collage and list views.
 Choose **Free** for a looser arrangement, **Fit** for compact rows, or **Oval**
 to place the genus groups inside an oval. The same arrangement and filters are

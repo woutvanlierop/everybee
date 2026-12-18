@@ -163,6 +163,7 @@ function drawCollage(aspectRatio) {
   if (!visibleGroups.length) return;
 
   const grouped = $("group-genus").checked;
+  const showNames = $("show-names").checked;
   const groups = visibleGroups.map(([genus, species], index) => {
     const columns = Math.ceil(Math.sqrt(species.length * 1.4));
     const rows = Math.ceil(species.length / columns);
@@ -235,13 +236,15 @@ function drawCollage(aspectRatio) {
           fill: "none", stroke: "#302f25", "stroke-width": 4})
       );
       sticker.append(beeDrawing);
-      const label = svgElement("text", {x: 0, y: 48, "text-anchor": "middle", "font-family": "sans-serif",
-        "font-style": "italic", "font-size": 10, fill: "#252d24"}, bee.name);
-      if (bee.name.length > 18) {
-        label.setAttribute("textLength", "100");
-        label.setAttribute("lengthAdjust", "spacingAndGlyphs");
+      if (showNames) {
+        const label = svgElement("text", {class: "species-label", x: 0, y: 48, "text-anchor": "middle",
+          "font-family": "sans-serif", "font-style": "italic", "font-size": 10, fill: "#252d24"}, bee.name);
+        if (bee.name.length > 18) {
+          label.setAttribute("textLength", "100");
+          label.setAttribute("lengthAdjust", "spacingAndGlyphs");
+        }
+        sticker.append(label);
       }
-      sticker.append(label);
       cluster.append(sticker);
     });
     artboard.append(cluster);
@@ -397,6 +400,7 @@ $("forget").addEventListener("click", () => {
 $("search").addEventListener("input", render);
 $("family").addEventListener("change", render);
 $("group-genus").addEventListener("change", render);
+$("show-names").addEventListener("change", () => drawCollage());
 $("arrangement").addEventListener("change", () => drawCollage());
 $("toggle").addEventListener("click", () => {
   listView = !listView;

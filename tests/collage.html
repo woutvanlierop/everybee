@@ -23,6 +23,10 @@ frame.addEventListener("load", () => {
     win.eval(`showResult(${JSON.stringify({species, rows: 100, review: []})})`);
     const svg = doc.getElementById("artboard");
     const arrangement = doc.getElementById("arrangement");
+    const showNames = doc.getElementById("show-names");
+    assert(showNames.checked && svg.querySelectorAll(".species-label").length === 100,
+      "Species names should be shown by default");
+    assert(showNames.getBoundingClientRect().width < 40, "Names checkbox is too wide on mobile");
     const sizeScale = length => {
       const drawing = svg.querySelector(`[data-body-length-mm="${length}"]`);
       assert(drawing, `Missing ${length} mm bee`);
@@ -59,6 +63,18 @@ frame.addEventListener("load", () => {
       layouts.push([...svg.children].map(group => group.getAttribute("transform")).join(";"));
     }
     assert(new Set(layouts).size === 3, "The arrangements did not change the layout");
+    showNames.checked = false;
+    showNames.dispatchEvent(new win.Event("change"));
+    for (const mode of ["free", "fit", "oval"]) {
+      arrangement.value = mode;
+      arrangement.dispatchEvent(new win.Event("change"));
+      assert(svg.querySelectorAll(".species-label").length === 0 &&
+        svg.querySelectorAll("title").length === 100 && svg.querySelectorAll("text").length === 20,
+      `${mode}: hiding species names changed genus headings or bee titles`);
+    }
+    showNames.checked = true;
+    showNames.dispatchEvent(new win.Event("change"));
+    assert(svg.querySelectorAll(".species-label").length === 100, "Species names did not return");
     const single = species.filter(bee => bee.name.startsWith("Genus0 "));
     win.eval(`showResult(${JSON.stringify({species: single, rows: single.length, review: []})})`);
     const singleBox = svg.firstElementChild.getBoundingClientRect();
@@ -82,6 +98,8 @@ frame.addEventListener("load", () => {
       }), `${mode}: desktop genus is clipped`);
     }
     const grouping = doc.getElementById("group-genus");
+    showNames.checked = false;
+    showNames.dispatchEvent(new win.Event("change"));
     grouping.checked = false;
     grouping.dispatchEvent(new win.Event("change"));
     for (const mode of ["free", "fit", "oval"]) {
@@ -89,6 +107,7 @@ frame.addEventListener("load", () => {
       arrangement.dispatchEvent(new win.Event("change"));
       assert(svg.children.length === 100 && svg.querySelectorAll("title").length === 100,
         `${mode}: ungrouped collage lost species`);
+      assert(svg.querySelectorAll(".species-label").length === 0, `${mode}: hidden names reappeared`);
       assert([...svg.children].every(group => group.children.length === 1 &&
         group.firstElementChild.querySelector("title")), `${mode}: genus backgrounds or headings remain`);
       const rect = svg.getBoundingClientRect();
@@ -119,12 +138,19 @@ frame.addEventListener("load", () => {
     doc.getElementById("search").dispatchEvent(new win.Event("input"));
     assert(svg.querySelectorAll("title").length === 1, "Search did not update the collage");
     doc.getElementById("toggle").click();
+    assert(doc.querySelectorAll("#species-list .bee-name").length === 1,
+      "Hiding collage names also hid list names");
     win.dispatchEvent(new win.Event("beforeprint"));
     assert(Math.abs(svg.viewBox.baseVal.height - 1000 * 190 / 277) < 0.01, "Incorrect PDF aspect ratio");
     assert(svg.querySelectorAll("title").length === 1, "Print did not preserve the filter");
+    assert(svg.querySelectorAll(".species-label").length === 0, "Print did not preserve hidden names");
     assert(arrangement.value === "oval", "Print changed the arrangement");
     assert(!grouping.checked && svg.firstElementChild.children.length === 1,
       "Print did not preserve ungrouped mode");
+    showNames.checked = true;
+    showNames.dispatchEvent(new win.Event("change"));
+    win.dispatchEvent(new win.Event("beforeprint"));
+    assert(svg.querySelectorAll(".species-label").length === 1, "Print did not preserve visible names");
     grouping.checked = true;
     grouping.dispatchEvent(new win.Event("change"));
     assert(svg.children.length === 1 && svg.firstElementChild.children.length > 1 &&
