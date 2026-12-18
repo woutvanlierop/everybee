@@ -8,11 +8,11 @@ const sample = [
   {id: "sample-4", name: "Andrena fulva", family: "Andrenidae", female_body_length_mm: 11.654, body_length_basis: "species"},
   {id: "sample-5", name: "Halictus rubicundus", family: "Halictidae", female_body_length_mm: 10.3, body_length_basis: "species"},
   {id: "sample-6", name: "Colletes succinctus", family: "Colletidae", female_body_length_mm: 10.33, body_length_basis: "genus"},
-  {id: "sample-7", name: "Melitta haemorrhoidalis", family: "Melittidae", female_body_length_mm: 10.56, body_length_basis: "family"},
-  {id: "sample-8", name: "Megachile centuncularis", family: "Megachilidae", female_body_length_mm: 9.488, body_length_basis: "genus"},
+  {id: "sample-7", name: "Melitta haemorrhoidalis", family: "Melittidae", female_body_length_mm: 10.868, body_length_basis: "itd_estimate"},
+  {id: "sample-8", name: "Megachile centuncularis", family: "Megachilidae", female_body_length_mm: 10.916, body_length_basis: "itd_estimate"},
   {id: "sample-9", name: "Bombus pascuorum", family: "Apidae", female_body_length_mm: 12.791, body_length_basis: "species"},
   {id: "sample-10", name: "Bombus lapidarius", family: "Apidae", female_body_length_mm: 11.611, body_length_basis: "species"},
-  {id: "sample-11", name: "Osmia cornuta", family: "Megachilidae", female_body_length_mm: 8.854, body_length_basis: "genus"},
+  {id: "sample-11", name: "Osmia cornuta", family: "Megachilidae", female_body_length_mm: 12.396, body_length_basis: "itd_estimate"},
 ];
 let bees = sample;
 let listView = false;
@@ -215,8 +215,10 @@ function drawCollage(aspectRatio) {
       const sticker = svgElement("g", {transform: `translate(${cx} ${cy})`});
       const bodyLength = Number(bee.female_body_length_mm);
       const sizeMm = Number.isFinite(bodyLength) && bodyLength > 0 ? bodyLength : referenceBodyLengthMm;
-      const basis = {species: "species", genus: "genus", family: "family", all_bees: "bee-wide"}[bee.body_length_basis];
-      const sizeDescription = basis ? `${basis} mean` : "reference size";
+      const basis = {species: "species mean", itd_estimate: "ITD-based estimate",
+        itd_extrapolation: "ITD-based extrapolation", genus: "genus mean",
+        family: "family mean", all_bees: "bee-wide mean"}[bee.body_length_basis];
+      const sizeDescription = basis || "reference size";
       sticker.append(svgElement("title", {},
         `${bee.name} · female body length ${sizeMm.toFixed(1)} mm (${sizeDescription})`));
       const beeDrawing = svgElement("g", {class: "bee-drawing",

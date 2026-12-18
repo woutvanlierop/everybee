@@ -43,19 +43,47 @@ first-observed date is retained for each species.
 
 The catalogue also stores mean female body length in millimetres. Species
 means are calculated from female specimens in Kendall et al.'s global
-pollinator-size dataset; species without direct measurements use the mean for
-their genus, then the family, then the overall mean of measured bee species.
-Each catalogue row records the level used in `body_length_basis`. The checked-in
-`data/female-bee-lengths.csv` contains the derived means and specimen counts for
-the 160 measured bee species in the source snapshot; the source dataset covers
-fewer genera than the taxonomy catalogue, so family and bee-wide fallbacks are
-labelled rather than presented as species measurements. The original dataset is
+pollinator-size dataset. Where body length is unavailable but female ITD is
+known, an ITD-based estimate is used; otherwise the catalogue uses the mean for
+the genus, then the family, then the overall mean of measured bee taxa. The
+fallback means do not include ITD-based estimates. Each catalogue row records
+the level used in `body_length_basis`. The checked-in
+`data/female-bee-lengths.csv` contains female body-length means and counts for
+160 source taxa; the source dataset covers fewer genera than the taxonomy
+catalogue, so family and bee-wide fallbacks are labelled rather than presented
+as species measurements. The original dataset is
 available from the [University of New England repository](https://hdl.handle.net/1959.11/62414)
 and is licensed [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 Citation: Kendall et al. (2019), [Pollinator size and its consequences:
 Robust estimates of body size in pollinating insects](https://doi.org/10.1002/ece3.4835).
 The generic bee drawings scale proportionally to the catalogue body-length
 values; 12 mm is the illustration's reference size.
+
+The same CSV also contains female intertegular distance (ITD) means in
+millimetres, their separate specimen counts and source identifiers. It contains
+326 taxa with ITD measurements, including taxa without measured body length.
+ITD values are measured source-taxon means and are included in catalogue and
+imported species only when available. Kendall et al.'s female
+specimens provide the primary ITD source; for additional *Xylocopa* species,
+female specimens come from Ostwald et al. (2025), [Estimating body size in the
+large carpenter bees](https://doi.org/10.17161/jom.vi125.23025), [dataset](https://doi.org/10.5281/zenodo.11106427),
+CC0 1.0. When both sources contain a species, Kendall is used; named
+subspecies in the carpenter-bee dataset are pooled under their species.
+Specimen means are rounded to 0.001 mm, and direct catalogue matches require an
+exact species name. Other potentially useful ITD datasets did not reliably
+identify specimen sex and were not treated as female measurements. No
+additional suitable female body-length dataset was found in this search.
+
+For the 160 source taxa with both measurements, an unweighted least-squares
+fit of body length against the natural logarithm of ITD gives
+`length = 3.581802 + 7.281443 × ln(ITD)` (mm; in-sample R² 0.877, RMSE
+1.24 mm). The CSV stores the 166 predictions separately in
+`estimated_body_length_mm`, leaving measured body length and sample counts
+unchanged. Catalogue matches use `itd_estimate` or `itd_extrapolation` as their
+basis, and the collage scales using these estimated lengths. The training ITD
+range is 0.906–8.020 mm; six predictions fall outside it and are extrapolations.
+These are approximate population-level predictions, not direct measurements;
+the reported fit statistics are in-sample, not independent validation.
 
 ## Development
 
@@ -64,8 +92,12 @@ packages are required.
 
 ```text
 python -m unittest discover -s tests -v
+python scripts/build_catalogue.py --refresh-estimates
 python scripts/build_catalogue.py
 ```
+
+Refresh the derived CSV estimates after editing measurements, then rebuild the
+catalogue; the builder rejects missing or stale estimates.
 
 For the browser collage checks, run `python -m http.server` from the repository
 root, then open `http://localhost:8000/tests/collage.html`. The page uses

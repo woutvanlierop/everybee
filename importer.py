@@ -96,6 +96,9 @@ def parse_csv(text, catalogue):
                 matched[key] = {"id": key, "name": bird["name"], "family": bird["family"], "date": observed,
                                 "female_body_length_mm": bird.get("female_body_length_mm"),
                                 "body_length_basis": bird.get("body_length_basis")}
+                for field in ("female_itd_mm", "itd_sample_size", "itd_source"):
+                    if field in bird:
+                        matched[key][field] = bird[field]
             elif observed and (not previous["date"] or observed < previous["date"]):
                 previous["date"] = observed
     except csv.Error as exc:
