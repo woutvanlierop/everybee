@@ -23,6 +23,11 @@ const referenceBodyLengthMm = 12;
 const stickerSpecies = new Map([
   "Bombus hortorum", "Bombus hypnorum", "Bombus lapidarius", "Bombus lucorum", "Bombus pascuorum",
   "Bombus pratorum", "Bombus rupestris", "Bombus sylvestris", "Bombus terrestris", "Bombus vestalis",
+  "Andrena bicolor", "Andrena chrysosceles", "Andrena cineraria", "Andrena clarkella", "Andrena dorsata",
+  "Andrena flavipes", "Andrena florea", "Andrena fulva", "Andrena fulvago", "Andrena gravida",
+  "Anthophora furcata", "Anthophora plumipes", "Anthophora quadrimaculata", "Nomada flava",
+  "Nomada fucata", "Nomada goodeniana", "Nomada lathburiana", "Nomada marshamella",
+  "Nomada signata", "Nomada zonata", "Xylocopa violacea",
 ].map((name, index) => [name.toLowerCase(), index]));
 const stickerUrls = [];
 let stickerLoaded = false;

@@ -201,14 +201,16 @@ frame.addEventListener("load", async () => {
       {id: "1", name: "Bombus hortorum", family: "Apidae", date: null, female_body_length_mm: 18},
       {id: "synonym:psithyrus rupestris", name: "Psithyrus rupestris", accepted_name: "Bombus rupestris",
         family: "Apidae", date: null},
+      {id: "3", name: "Andrena fulva", family: "Andrenidae", date: null},
       {id: "2", name: "Osmia bicornis", family: "Megachilidae", date: null},
     ];
     doc.getElementById("toggle").click();
-    win.eval(`showResult(${JSON.stringify({species: artworkSpecies, rows: 3, review: []})})`);
+    win.eval(`showResult(${JSON.stringify({species: artworkSpecies, rows: 4, review: []})})`);
     const stickers = [...svg.querySelectorAll(".bee-drawing .sticker-image")];
-    assert(stickers.length === 2, "Supported species or synonym did not receive stickers");
+    assert(stickers.length === 3, "Supported species or synonym did not receive stickers");
     assert(stickers.some(image => image.getAttribute("href") === win.eval("stickerUrls[0]")) &&
-      stickers.some(image => image.getAttribute("href") === win.eval("stickerUrls[6]")),
+      stickers.some(image => image.getAttribute("href") === win.eval("stickerUrls[6]")) &&
+      stickers.some(image => image.getAttribute("href") === win.eval('stickerUrls[stickerSpecies.get("andrena fulva")]')),
     "Stickers did not use the correct species' artwork");
     assert([...svg.querySelectorAll(".bee-drawing")].filter(drawing => !drawing.querySelector(".sticker-image")).length === 1,
       "Unsupported species did not retain generic artwork");
@@ -217,13 +219,13 @@ frame.addEventListener("load", async () => {
       const label = image.parentElement.parentElement.querySelector(".species-label").getBoundingClientRect();
       assert(drawing.bottom <= label.top, "A species sticker overlaps its label");
     }
-    assert(doc.querySelectorAll("#species-list .bee-art.has-sticker").length === 2,
+    assert(doc.querySelectorAll("#species-list .bee-art.has-sticker").length === 3,
       "List view did not receive the species stickers");
     win.dispatchEvent(new win.Event("beforeprint"));
-    assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 2,
+    assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 3,
       "Print lost species stickers");
     win.eval("stickerUrls[0] = undefined; stickerFailed = true; render()");
-    assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 1 &&
+    assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 2 &&
       !doc.getElementById("artwork-status").hidden && !doc.getElementById("export").disabled,
     "A failed sticker did not report the error and restore its generic artwork");
     result.textContent = "PASS";

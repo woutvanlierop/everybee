@@ -1,7 +1,7 @@
 # Everybee
 
 An experimental, static bee life-list collage inspired by [Everybird](https://github.com/yusuftaleb/everybird).
-Ten bumblebee species use AI-generated draft stickers; other species use generic
+Thirty-one bee species use AI-generated draft stickers; other species use generic
 illustrations. The drafts have not been reviewed by a specialist and must not
 be used as identification guides. Their [reference sources and limitations](assets/stickers/references.md)
 are documented alongside the artwork.
@@ -35,7 +35,7 @@ browsing, browser settings or clearing site data can remove or block it.
 Saved data reflects the taxonomy at import time; re-import to update it.
 The site downloads Pyodide from jsDelivr and
 the catalogue and application files from the site host; those hosts receive
-normal web requests. The ten sticker files are all requested on every visit,
+normal web requests. All sticker files are requested on every visit,
 regardless of the imported list, so their requests do not reveal which species
 were imported.
 The page also loads fonts from Google Fonts. An internet
