@@ -27,12 +27,33 @@ class ImporterTests(unittest.TestCase):
                           result["species"][0]["itd_source"]), (4.2, 3, "kendall_2019"))
         self.assertEqual(result["review"], [])
 
-    def test_synonyms_in_older_catalogues_are_ignored(self):
-        catalogue = {**CATALOGUE, "synonyms": [["Bombus terrestris", "2"], ["Bombus oldname", "1"]]}
-        result = parse_csv(HEADER + "Bee,bombus terrestris,Bees,2024-06-01,,,,,,soort\n"
-                           "Bee,Bombus oldname,Bees,2024-06-01,,,,,,synoniem\n", catalogue)
-        self.assertEqual([species["id"] for species in result["species"]], ["1"])
-        self.assertEqual(result["review"][0]["reason"], "Not found in the bee catalogue")
+    def test_synonym_and_accepted_name_are_separate_and_share_measurements(self):
+        catalogue = {**CATALOGUE, "synonyms": [["Bombus oldname", "1"]]}
+        result = parse_csv(HEADER + "Bee,Bombus terrestris,Bees,2024-06-01,,,,,,soort\n"
+                           "Bee,Bombus oldname,Bees,2024-05-01,,,,,,synoniem\n"
+                           "Bee,bombus oldname,Bees,2023-04-02,,,,,,species\n", catalogue)
+        synonym, accepted = result["species"]
+        self.assertEqual((synonym["name"], synonym["date"]), ("Bombus oldname", "2023-04-02"))
+        self.assertEqual((accepted["name"], accepted["date"]), ("Bombus terrestris", "2024-06-01"))
+        self.assertNotEqual(synonym["id"], accepted["id"])
+        for field in ("family", "female_body_length_mm", "body_length_basis",
+                      "female_itd_mm", "itd_sample_size", "itd_source"):
+            self.assertEqual(synonym[field], accepted[field])
+        self.assertEqual(result["review"], [])
+
+    def test_conflicting_synonyms_and_accepted_names_are_ambiguous(self):
+        catalogue = {**CATALOGUE, "synonyms": [
+            ["Bombus terrestris", "2"], ["Ambigua example", "1"], ["Ambigua example", "2"]]}
+        result = parse_csv(HEADER + "Bee,Bombus terrestris,Bees,2024-06-01,,,,,,soort\n"
+                           "Bee,Ambigua example,Bees,2024-06-01,,,,,,synoniem\n", catalogue)
+        self.assertEqual(result["species"], [])
+        self.assertEqual([item["reason"] for item in result["review"]],
+                         ["Ambiguous catalogue match", "Ambiguous catalogue match"])
+
+    def test_invalid_synonym_target_is_rejected(self):
+        catalogue = {**CATALOGUE, "synonyms": [["Bombus oldname", "999"]]}
+        with self.assertRaisesRegex(ValueError, "unknown species ID"):
+            parse_csv(HEADER, catalogue)
 
     def test_duplicate_accepted_names_remain_ambiguous(self):
         catalogue = {**CATALOGUE, "species": CATALOGUE["species"] +

@@ -9,13 +9,14 @@ from scripts import build_catalogue
 
 
 class CatalogueBuilderTests(unittest.TestCase):
-    def test_published_snapshot_covers_families_without_synonyms(self):
+    def test_published_snapshot_covers_families_and_resolves_synonyms(self):
         catalogue = json.loads(build_catalogue.OUTPUT.read_text(encoding="utf-8"))
         species = catalogue["species"]
         keys = {str(row["id"]) for row in species}
         self.assertEqual(len(keys), len(species))
         self.assertEqual({row["family"] for row in species}, set(build_catalogue.FAMILIES))
-        self.assertNotIn("synonyms", catalogue)
+        self.assertTrue(catalogue["synonyms"])
+        self.assertTrue(all(name and key in keys for name, key in catalogue["synonyms"]))
         self.assertTrue(all(row["female_body_length_mm"] > 0 for row in species))
         self.assertEqual({row["body_length_basis"] for row in species},
                          {"species", "itd_estimate", "itd_extrapolation", "genus", "family", "all_bees"})
@@ -128,21 +129,26 @@ class CatalogueBuilderTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "count changed"):
                 list(build_catalogue.status_records("Apidae", 1, "ACCEPTED"))
 
-    def test_builder_fetches_only_accepted_species(self):
+    def test_builder_fetches_accepted_species_and_synonyms(self):
         match = {"matchType": "EXACT", "rank": "FAMILY", "canonicalName": "Apidae", "usageKey": 1}
         with patch.object(build_catalogue, "get_json", return_value=match), \
                 patch.object(build_catalogue, "status_records", return_value=iter([])) as status_records:
             list(build_catalogue.family_records("Apidae"))
-        status_records.assert_called_once_with("Apidae", 1, "ACCEPTED")
+        self.assertEqual([call.args for call in status_records.call_args_list],
+                         [("Apidae", 1, status) for status in build_catalogue.STATUSES])
 
-    def test_builder_emits_accepted_species_only(self):
+    def test_builder_maps_synonyms_only_to_included_accepted_species(self):
         records = [
             {"key": 1, "canonicalName": "Bombus terrestris", "taxonomicStatus": "ACCEPTED"},
+            {"key": 2, "canonicalName": "Bombus oldname", "taxonomicStatus": "SYNONYM",
+             "synonym": True, "acceptedKey": 1},
+            {"key": 3, "canonicalName": "Bombus missing", "taxonomicStatus": "SYNONYM",
+             "synonym": True, "acceptedKey": 999},
         ]
         with patch.object(build_catalogue, "FAMILIES", ("Apidae",)), \
                 patch.object(build_catalogue, "family_records", return_value=iter(records)):
             catalogue = build_catalogue.build()
-        self.assertNotIn("synonyms", catalogue)
+        self.assertEqual(catalogue["synonyms"], [("Bombus oldname", "1")])
         self.assertEqual(catalogue["species"][0]["family"], "Apidae")
 
 

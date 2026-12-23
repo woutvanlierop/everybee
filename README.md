@@ -34,10 +34,12 @@ normal web requests. The page also loads fonts from Google Fonts. An internet
 connection is needed to load the application.
 
 The importer matches scientific names to a local GBIF snapshot of seven bee
-families. Only exact accepted species names are matched; synonyms are not
-resolved, and an accepted-name match may not reflect a historical synonym
-intended by the source. Unmatched names, ambiguous matches, subspecies,
-aggregates and explicitly uncertain records are listed for review, not guessed.
+families. Exact accepted names and unambiguous synonyms are shown as named in
+the export. Different names for the same accepted species are shown separately,
+but share the accepted species' size and family. Repeated occurrences of the
+same name count once. Unmatched names, names with multiple accepted matches
+(including conflicts with an accepted name), subspecies, aggregates and
+explicitly uncertain records are listed for review, not guessed.
 The species export does not necessarily
 include observation-level certainty, so a species without such a field is not
 claimed to have been individually verified. Only the earliest valid
@@ -107,7 +109,8 @@ synthetic species and reports PASS or the failed check.
 
 The catalogue builder downloads public GBIF Backbone Taxonomy data for Apidae,
 Andrenidae, Colletidae, Halictidae, Megachilidae, Melittidae and Stenotritidae.
-It fetches accepted species only, records the source and
+It fetches accepted species and species-ranked synonyms except pro-parte
+synonyms, records the source and
 retrieval time, and replaces the snapshot only after a complete successful
 download. It enriches each species with the checked-in female-size snapshot.
 Taxonomic classifications can change; review snapshot changes before

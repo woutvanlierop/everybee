@@ -25,6 +25,11 @@ def catalogue_index(catalogue):
             raise ValueError("The catalogue contains duplicate species IDs.")
         species[key] = row
         names.setdefault(normalise(row["name"]), set()).add(key)
+    for name, key in catalogue.get("synonyms", []):
+        key = str(key)
+        if key not in species:
+            raise ValueError("The catalogue contains a synonym with an unknown species ID.")
+        names.setdefault(normalise(name), set()).add(key)
     return species, names
 
 
@@ -90,15 +95,17 @@ def parse_csv(text, catalogue):
                 review.append({"name": name or "(missing name)", "reason": reason, "row": reader.line_num})
                 continue
             key = next(iter(candidates))
-            previous = matched.get(key)
+            name_key = normalise(name)
+            previous = matched.get(name_key)
             if previous is None:
-                bird = species[key]
-                matched[key] = {"id": key, "name": bird["name"], "family": bird["family"], "date": observed,
-                                "female_body_length_mm": bird.get("female_body_length_mm"),
-                                "body_length_basis": bird.get("body_length_basis")}
+                bee = species[key]
+                entry_id = key if name_key == normalise(bee["name"]) else f"synonym:{name_key}"
+                matched[name_key] = {"id": entry_id, "name": name, "family": bee["family"], "date": observed,
+                                     "female_body_length_mm": bee.get("female_body_length_mm"),
+                                     "body_length_basis": bee.get("body_length_basis")}
                 for field in ("female_itd_mm", "itd_sample_size", "itd_source"):
-                    if field in bird:
-                        matched[key][field] = bird[field]
+                    if field in bee:
+                        matched[name_key][field] = bee[field]
             elif observed and (not previous["date"] or observed < previous["date"]):
                 previous["date"] = observed
     except csv.Error as exc:

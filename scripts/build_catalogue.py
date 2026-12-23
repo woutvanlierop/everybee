@@ -21,6 +21,7 @@ BODY_LENGTHS = ROOT / "data" / "female-bee-lengths.csv"
 API = "https://api.gbif.org/v1/species"
 DATASET = "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c"
 FAMILIES = ("Apidae", "Andrenidae", "Colletidae", "Halictidae", "Megachilidae", "Melittidae", "Stenotritidae")
+STATUSES = ("ACCEPTED", "SYNONYM", "HOMOTYPIC_SYNONYM", "HETEROTYPIC_SYNONYM")
 PAGE_SIZE = 1000
 BODY_LENGTH_SOURCE = {
     "dataset": "Global dataset of bee and hoverfly body weight (mg) and co-varying traits",
@@ -65,7 +66,8 @@ def family_records(family):
     match = get_json("/match", {"name": family, "rank": "FAMILY", "kingdom": "Animalia", "strict": "true"})
     if match.get("matchType") != "EXACT" or match.get("rank") != "FAMILY" or match.get("canonicalName") != family:
         raise ValueError(f"GBIF did not return an exact family match for {family}.")
-    yield from status_records(family, match["usageKey"], "ACCEPTED")
+    for status in STATUSES:
+        yield from status_records(family, match["usageKey"], status)
 
 
 def status_records(family, family_key, status):
@@ -260,6 +262,7 @@ def add_female_body_lengths(species, measurements, model=None):
 
 def build():
     species = {}
+    synonyms = set()
     for family in FAMILIES:
         count = 0
         missing_names = 0
@@ -268,8 +271,11 @@ def build():
             if not name:
                 missing_names += 1
                 continue
-            species[str(record["key"])] = {"id": record["key"], "name": name, "family": family}
-            count += 1
+            if record["taxonomicStatus"] == "ACCEPTED":
+                species[str(record["key"])] = {"id": record["key"], "name": name, "family": family}
+                count += 1
+            elif record.get("synonym") and record.get("acceptedKey"):
+                synonyms.add((name, str(record["acceptedKey"])))
         if count == 0:
             raise ValueError(f"No accepted species found in {family}.")
         print(f"{family}: {count} accepted species", flush=True)
@@ -282,7 +288,8 @@ def build():
     return {"version": 1, "source": "GBIF Backbone Taxonomy", "dataset": DATASET,
             "retrieved": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "families": list(FAMILIES), "body_length_source": BODY_LENGTH_SOURCE, "body_length_model": model,
-            "itd_sources": ITD_SOURCES, "species": rows}
+            "itd_sources": ITD_SOURCES, "species": rows,
+            "synonyms": sorted((name, key) for name, key in synonyms if key in species)}
 
 
 def main():
@@ -303,7 +310,7 @@ def main():
     finally:
         if temp and os.path.exists(temp):
             os.unlink(temp)
-    print(f"Saved {len(catalogue['species'])} accepted species to {OUTPUT}.")
+    print(f"Saved {len(catalogue['species'])} accepted species and {len(catalogue['synonyms'])} synonyms to {OUTPUT}.")
 
 
 if __name__ == "__main__":
