@@ -154,6 +154,66 @@ function arrangeGroups(groups, width, height, scale, arrangement) {
   return positions;
 }
 
+function arrangeBees(groups, width, height, arrangement) {
+  const positions = [];
+  const cells = new Map();
+  const cellSize = 128;
+  const gap = arrangement === "free" ? 12 : 6;
+  const aspect = Math.sqrt(width / height);
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+  function cellKeys(box) {
+    const keys = [];
+    for (let x = Math.floor(box.left / cellSize); x <= Math.floor(box.right / cellSize); x++) {
+      for (let y = Math.floor(box.top / cellSize); y <= Math.floor(box.bottom / cellSize); y++) {
+        keys.push(`${x},${y}`);
+      }
+    }
+    return keys;
+  }
+
+  groups.forEach(group => {
+    const halfWidth = group.width / 2 + gap / 2;
+    const halfHeight = group.height / 2 + gap / 2;
+    const spacing = Math.max(12, Math.min(24, Math.min(halfWidth, halfHeight)));
+    for (let step = 0; ; step++) {
+      const radius = spacing * Math.sqrt(step);
+      const angle = step * goldenAngle + group.index * goldenAngle;
+      const x = radius * Math.cos(angle) * aspect;
+      const y = radius * Math.sin(angle) / aspect;
+      const box = {left: x - halfWidth, right: x + halfWidth, top: y - halfHeight, bottom: y + halfHeight};
+      const keys = cellKeys(box);
+      const overlaps = keys.some(key => (cells.get(key) || []).some(other =>
+        box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top));
+      if (overlaps) continue;
+      positions.push({group, x, y});
+      keys.forEach(key => {
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(box);
+      });
+      break;
+    }
+  });
+
+  const left = Math.min(...positions.map(p => p.x - p.group.width / 2));
+  const right = Math.max(...positions.map(p => p.x + p.group.width / 2));
+  const top = Math.min(...positions.map(p => p.y - p.group.height / 2));
+  const bottom = Math.max(...positions.map(p => p.y + p.group.height / 2));
+  const centerX = (left + right) / 2, centerY = (top + bottom) / 2;
+  let scale = Math.min(4, width * 0.96 / (right - left), height * 0.96 / (bottom - top));
+  if (arrangement === "oval") {
+    const extent = Math.max(...positions.map(p => Math.hypot(
+      (Math.abs(p.x - centerX) + p.group.width / 2) / (width / 2),
+      (Math.abs(p.y - centerY) + p.group.height / 2) / (height / 2))));
+    scale = Math.min(scale, 0.96 / extent);
+  }
+  return {scale, positions: positions.map(p => ({
+    group: p.group,
+    x: width / 2 + (p.x - centerX - p.group.width / 2) * scale,
+    y: height / 2 + (p.y - centerY - p.group.height / 2) * scale,
+  }))};
+}
+
 function drawCollage(aspectRatio) {
   const width = 1000;
   const rect = artboard.getBoundingClientRect();
@@ -164,29 +224,36 @@ function drawCollage(aspectRatio) {
 
   const grouped = $("group-genus").checked;
   const showNames = $("show-names").checked;
+  const arrangement = $("arrangement").value;
+  const looseBees = !grouped && !showNames && arrangement !== "fit";
   const groups = visibleGroups.map(([genus, species], index) => {
     const columns = Math.ceil(Math.sqrt(species.length * 1.4));
     const rows = Math.ceil(species.length / columns);
     const largestBee = Math.max(...species.map(bodyLengthScale));
-    const cellWidth = Math.max(105, 70 * largestBee);
-    const cellHeight = Math.max(100, 62 * largestBee + 8);
+    const cellWidth = looseBees ? 84 * largestBee : Math.max(105, 70 * largestBee);
+    const cellHeight = looseBees ? 84 * largestBee : Math.max(100, 62 * largestBee + 8);
     return {genus, species, index, columns, cellWidth, cellHeight,
       width: grouped ? columns * cellWidth + 54 : cellWidth,
       height: grouped ? rows * cellHeight + 50 : cellHeight};
   }).sort((a, b) => b.height - a.height || b.width - a.width);
-  const arrangement = $("arrangement").value;
-  const pack = scale => arrangeGroups(groups, width, height, scale, arrangement);
-  let low = 0, high = 4;
-  for (let i = 0; i < 32; i++) {
-    const middle = (low + high) / 2;
-    if (pack(middle)) low = middle;
-    else high = middle;
+  let positions, scale;
+  if (looseBees) {
+    ({positions, scale} = arrangeBees(groups, width, height, arrangement));
+  } else {
+    const pack = value => arrangeGroups(groups, width, height, value, arrangement);
+    let low = 0, high = 4;
+    for (let i = 0; i < 32; i++) {
+      const middle = (low + high) / 2;
+      if (pack(middle)) low = middle;
+      else high = middle;
+    }
+    scale = low;
+    positions = pack(scale);
   }
-  const positions = pack(low);
   if (!positions) return;
   const colours = ["#f0eddf", "#e8eee1", "#f4e9d8", "#e8e9f0", "#f3e5e2"];
   positions.forEach(({group, x, y}) => {
-    const cluster = svgElement("g", {transform: `translate(${x} ${y}) scale(${low})`});
+    const cluster = svgElement("g", {transform: `translate(${x} ${y}) scale(${scale})`});
     if (grouped) {
       const w = group.width, h = group.height;
       const bend = group.index % 2 ? 0.16 : 0.22;
@@ -212,7 +279,7 @@ function drawCollage(aspectRatio) {
         col * group.cellWidth + group.cellWidth / 2 + (row % 2 ? 18 : 0) + (i % 3 - 1) * 3 : group.cellWidth / 2;
       const cy = grouped ? 35 + row * group.cellHeight + Math.max(32, group.cellHeight / 2) +
         (col % 2 ? 5 : 0) + (i % 4 - 1.5) * 2 :
-        group.cellHeight > 100 ? group.cellHeight / 2 : 46;
+        looseBees || group.cellHeight > 100 ? group.cellHeight / 2 : 46;
       const sticker = svgElement("g", {transform: `translate(${cx} ${cy})`});
       const bodyLength = Number(bee.female_body_length_mm);
       const sizeMm = Number.isFinite(bodyLength) && bodyLength > 0 ? bodyLength : referenceBodyLengthMm;

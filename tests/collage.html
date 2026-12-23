@@ -116,7 +116,45 @@ frame.addEventListener("load", () => {
         return box.left >= rect.left - 0.1 && box.right <= rect.right + 0.1 &&
           box.top >= rect.top - 0.1 && box.bottom <= rect.bottom + 0.1;
       }), `${mode}: ungrouped bee is clipped`);
+      if (mode !== "fit") {
+        const boxes = [...svg.children].map(group => group.getBoundingClientRect());
+        const centers = boxes.map(box => Math.round((box.top + box.bottom) * 5) / 10);
+        assert(new Set(centers).size > 40, `${mode}: bees still form rows`);
+        for (let i = 0; i < boxes.length; i++) {
+          const a = boxes[i];
+          if (mode === "oval") {
+            for (const x of [a.left, a.right]) for (const y of [a.top, a.bottom]) {
+              assert(((x - rect.left - rect.width / 2) / (rect.width / 2)) ** 2 +
+                ((y - rect.top - rect.height / 2) / (rect.height / 2)) ** 2 <= 1.01,
+              "An ungrouped bee is outside the oval");
+            }
+          }
+          for (let j = i + 1; j < boxes.length; j++) {
+            const b = boxes[j];
+            assert(a.right <= b.left + 0.1 || b.right <= a.left + 0.1 ||
+              a.bottom <= b.top + 0.1 || b.bottom <= a.top + 0.1, `${mode}: bees overlap`);
+          }
+        }
+        const layout = [...svg.children].map(group => group.getAttribute("transform")).join(";");
+        arrangement.dispatchEvent(new win.Event("change"));
+        assert([...svg.children].map(group => group.getAttribute("transform")).join(";") === layout,
+          `${mode}: collage layout is not stable`);
+      }
     }
+    win.dispatchEvent(new win.Event("beforeprint"));
+    assert(svg.querySelectorAll("title").length === 100 &&
+      svg.querySelectorAll(".species-label").length === 0, "Print lost ungrouped bees or restored labels");
+    const printWidth = svg.viewBox.baseVal.width, printHeight = svg.viewBox.baseVal.height;
+    for (const group of svg.children) {
+      const bounds = group.getBBox();
+      const matrix = group.transform.baseVal.consolidate().matrix;
+      for (const x of [bounds.x, bounds.x + bounds.width]) for (const y of [bounds.y, bounds.y + bounds.height]) {
+        const px = matrix.a * x + matrix.e, py = matrix.d * y + matrix.f;
+        assert(((px - printWidth / 2) / (printWidth / 2)) ** 2 +
+          ((py - printHeight / 2) / (printHeight / 2)) ** 2 <= 1.01, "A printed bee is outside the oval");
+      }
+    }
+    win.dispatchEvent(new win.Event("resize"));
     assert(!doc.querySelector("#species-list h3") && doc.querySelectorAll("#species-list .bee").length === 100,
       "Ungrouped list is incorrect");
     frame.style.width = "375px";

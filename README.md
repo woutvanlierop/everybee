@@ -7,7 +7,9 @@ Use **Show species names** to show or hide labels on the collage and PDF; names
 remain visible in list view and on hover.
 Search and family filtering apply to both the collage and list views.
 Choose **Free** for a looser arrangement, **Fit** for compact rows, or **Oval**
-to place the genus groups inside an oval. The same arrangement and filters are
+to place the bees inside an oval. With genus grouping and species names both
+off, Free and Oval pack individual bees into an irregular sticker collage.
+The same arrangement and filters are
 used for PDF export. The collage scales to fit within the screen, including for large lists; use list
 view when labels become too small. Export PDF opens the browser's print dialog:
 choose **Save as PDF**. It prints the currently filtered collage on one A4
