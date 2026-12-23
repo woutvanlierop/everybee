@@ -20,6 +20,45 @@ let importId = 0;
 let currentResult = null;
 const storageKey = "everybee.collage.v1";
 const referenceBodyLengthMm = 12;
+const stickerSpecies = new Map([
+  "Bombus hortorum", "Bombus hypnorum", "Bombus lapidarius", "Bombus lucorum", "Bombus pascuorum",
+  "Bombus pratorum", "Bombus rupestris", "Bombus sylvestris", "Bombus terrestris", "Bombus vestalis",
+].map((name, index) => [name.toLowerCase(), index]));
+const stickerUrls = [];
+let stickerLoaded = false;
+let stickerFailed = false;
+// Load the fixed set on every visit, so image requests do not reveal imported species.
+const stickerReady = (async () => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 640;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Could not prepare species illustrations.");
+  const results = await Promise.all([...stickerSpecies.keys()].map((name, index) => new Promise(resolve => {
+    const path = `assets/stickers/${name.replace(" ", "-")}.webp`;
+    const image = new Image();
+    image.onload = () => {
+      try {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        stickerUrls[index] = canvas.toDataURL("image/webp", 0.9);
+        resolve(true);
+      } catch (error) {
+        console.error("Could not prepare species illustration:", path, error);
+        resolve(false);
+      }
+    };
+    image.onerror = () => {
+      console.error("Could not load species illustration:", path);
+      resolve(false);
+    };
+    image.src = path;
+  })));
+  return results.every(Boolean);
+})().catch(error => {
+  console.error("Could not prepare species illustrations:", error);
+  return false;
+});
 const worker = new Worker("worker.js");
 const file = $("file");
 const remember = $("remember");
@@ -27,6 +66,19 @@ const storageStatus = $("storage-status");
 const artboard = $("artboard");
 const svgNS = "http://www.w3.org/2000/svg";
 let visibleGroups = [];
+
+function stickerIndex(bee) {
+  const name = typeof bee.accepted_name === "string" ? bee.accepted_name : bee.name;
+  return stickerSpecies.get(name.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase());
+}
+
+function hasSticker(index) {
+  return stickerLoaded && index !== undefined && typeof stickerUrls[index] === "string";
+}
+
+function stickerImage(index, attributes = {}) {
+  return svgElement("image", {...attributes, class: "sticker-image", href: stickerUrls[index]});
+}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -70,6 +122,13 @@ function render() {
       const illustration = element("span", "bee-art");
       illustration.setAttribute("aria-hidden", "true");
       illustration.dataset.variant = String(index % 4);
+      const artwork = stickerIndex(bee);
+      if (hasSticker(artwork)) {
+        illustration.classList.add("has-sticker");
+        const preview = svgElement("svg", {viewBox: "0 0 512 640"});
+        preview.append(stickerImage(artwork, {x: 0, y: 0, width: 512, height: 640}));
+        illustration.append(preview);
+      }
       item.append(illustration, element("span", "bee-name", bee.name));
       cluster.append(item);
     });
@@ -79,7 +138,12 @@ function render() {
   });
   drawCollage();
   $("empty").hidden = shown.length > 0;
-  $("export").disabled = shown.length === 0;
+  const waitingForStickers = !stickerLoaded && shown.some(bee => stickerIndex(bee) !== undefined);
+  $("export").disabled = shown.length === 0 || waitingForStickers;
+  const artworkStatus = $("artwork-status");
+  artworkStatus.hidden = !waitingForStickers && !stickerFailed;
+  artworkStatus.textContent = stickerFailed ?
+    "Some species illustrations could not be loaded; generic bees are shown instead." : "Loading species illustrations…";
 }
 
 function svgElement(tag, attributes = {}, text = "") {
@@ -231,7 +295,9 @@ function drawCollage(aspectRatio) {
     const rows = Math.ceil(species.length / columns);
     const largestBee = Math.max(...species.map(bodyLengthScale));
     const cellWidth = looseBees ? 84 * largestBee : Math.max(105, 70 * largestBee);
-    const cellHeight = looseBees ? 84 * largestBee : Math.max(100, 62 * largestBee + 8);
+    const stickerLabelHeight = showNames && species.some(bee => hasSticker(stickerIndex(bee))) ?
+      80 * largestBee + 30 : 0;
+    const cellHeight = looseBees ? 84 * largestBee : Math.max(100, 62 * largestBee + 8, stickerLabelHeight);
     return {genus, species, index, columns, cellWidth, cellHeight,
       width: grouped ? columns * cellWidth + 54 : cellWidth,
       height: grouped ? rows * cellHeight + 50 : cellHeight};
@@ -292,19 +358,25 @@ function drawCollage(aspectRatio) {
       const beeDrawing = svgElement("g", {class: "bee-drawing",
         "data-body-length-mm": sizeMm,
         transform: `rotate(${[-14, 9, -5, 15][(grouped ? i : group.index) % 4]}) scale(${bodyLengthScale(bee)})`});
-      beeDrawing.append(
-        svgElement("ellipse", {cx: -16, cy: -15, rx: 17, ry: 13, fill: "#d1e4dc"}),
-        svgElement("ellipse", {cx: 16, cy: -15, rx: 17, ry: 13, fill: "#d1e4dc"}),
-        svgElement("path", {d: "M-14,-4 L-24,1 M-15,5 L-26,11 M14,-4 L24,1 M15,5 L26,11 M-5,-16 Q-9,-27 -14,-27 M5,-16 Q9,-27 14,-27",
-          fill: "none", stroke: "#302f25", "stroke-width": 2, "stroke-linecap": "round"}),
-        svgElement("ellipse", {cx: 0, cy: 7, rx: 19, ry: 24, fill: "#dfb649"}),
-        svgElement("ellipse", {cx: 0, cy: 7, rx: 14, ry: 19, fill: "#dfb649", stroke: "#302f25", "stroke-width": 3}),
-        svgElement("path", {d: "M-13,1 Q0,6 13,1 M-13,13 Q0,18 13,13",
-          fill: "none", stroke: "#302f25", "stroke-width": 4})
-      );
+      const artwork = stickerIndex(bee);
+      if (hasSticker(artwork)) {
+        beeDrawing.append(stickerImage(artwork, {x: -30, y: -33, width: 60, height: 66}));
+      } else {
+        beeDrawing.append(
+          svgElement("ellipse", {cx: -16, cy: -15, rx: 17, ry: 13, fill: "#d1e4dc"}),
+          svgElement("ellipse", {cx: 16, cy: -15, rx: 17, ry: 13, fill: "#d1e4dc"}),
+          svgElement("path", {d: "M-14,-4 L-24,1 M-15,5 L-26,11 M14,-4 L24,1 M15,5 L26,11 M-5,-16 Q-9,-27 -14,-27 M5,-16 Q9,-27 14,-27",
+            fill: "none", stroke: "#302f25", "stroke-width": 2, "stroke-linecap": "round"}),
+          svgElement("ellipse", {cx: 0, cy: 7, rx: 19, ry: 24, fill: "#dfb649"}),
+          svgElement("ellipse", {cx: 0, cy: 7, rx: 14, ry: 19, fill: "#dfb649", stroke: "#302f25", "stroke-width": 3}),
+          svgElement("path", {d: "M-13,1 Q0,6 13,1 M-13,13 Q0,18 13,13",
+            fill: "none", stroke: "#302f25", "stroke-width": 4})
+        );
+      }
       sticker.append(beeDrawing);
       if (showNames) {
-        const label = svgElement("text", {class: "species-label", x: 0, y: 48, "text-anchor": "middle",
+        const labelY = hasSticker(artwork) ? Math.max(48, 40 * bodyLengthScale(bee) + 12) : 48;
+        const label = svgElement("text", {class: "species-label", x: 0, y: labelY, "text-anchor": "middle",
           "font-family": "sans-serif", "font-style": "italic", "font-size": 10, fill: "#252d24"}, bee.name);
         if (bee.name.length > 18) {
           label.setAttribute("textLength", "100");
@@ -485,3 +557,8 @@ window.addEventListener("afterprint", () => requestAnimationFrame(() => drawColl
 setFamilies();
 render();
 restoreResult();
+stickerReady.then(loaded => {
+  stickerLoaded = true;
+  stickerFailed = !loaded;
+  render();
+});

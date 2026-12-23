@@ -1,7 +1,10 @@
 # Everybee
 
 An experimental, static bee life-list collage inspired by [Everybird](https://github.com/yusuftaleb/everybird).
-The mock uses generic bee illustrations, not species-specific artwork.
+Ten bumblebee species use AI-generated draft stickers; other species use generic
+illustrations. The drafts have not been reviewed by a specialist and must not
+be used as identification guides. Their [reference sources and limitations](assets/stickers/references.md)
+are documented alongside the artwork.
 Use **Group by genus** to toggle genus clusters and their coloured backgrounds.
 Use **Show species names** to show or hide labels on the collage and PDF; names
 remain visible in list view and on hover.
@@ -32,13 +35,18 @@ browsing, browser settings or clearing site data can remove or block it.
 Saved data reflects the taxonomy at import time; re-import to update it.
 The site downloads Pyodide from jsDelivr and
 the catalogue and application files from the site host; those hosts receive
-normal web requests. The page also loads fonts from Google Fonts. An internet
+normal web requests. The ten sticker files are all requested on every visit,
+regardless of the imported list, so their requests do not reveal which species
+were imported.
+The page also loads fonts from Google Fonts. An internet
 connection is needed to load the application.
 
 The importer matches scientific names to a local GBIF snapshot of seven bee
 families. Exact accepted names and unambiguous synonyms are shown as named in
 the export. Different names for the same accepted species are shown separately,
-but share the accepted species' size and family. Repeated occurrences of the
+but share the accepted species' size, family and available sticker. Saved
+collages created before stickers were introduced need to be re-imported for
+synonyms to receive their accepted species' artwork. Repeated occurrences of the
 same name count once. Accepted names take priority over identical synonym
 names, so a historical synonym may be interpreted as the accepted species
 instead. Unmatched names, names with multiple accepted matches, subspecies,
@@ -63,8 +71,9 @@ available from the [University of New England repository](https://hdl.handle.net
 and is licensed [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 Citation: Kendall et al. (2019), [Pollinator size and its consequences:
 Robust estimates of body size in pollinating insects](https://doi.org/10.1002/ece3.4835).
-The generic bee drawings scale proportionally to the catalogue body-length
-values; 12 mm is the illustration's reference size.
+The bee drawings scale proportionally to the catalogue body-length values;
+12 mm is the illustration's reference size. Sticker silhouettes are stylised,
+so apparent image dimensions are not exact measurements.
 
 The same CSV also contains female intertegular distance (ITD) means in
 millimetres, their separate specimen counts and source identifiers. It contains

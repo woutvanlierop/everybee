@@ -103,7 +103,8 @@ def parse_csv(text, catalogue):
             if previous is None:
                 bee = species[key]
                 entry_id = key if name_key == normalise(bee["name"]) else f"synonym:{name_key}"
-                matched[name_key] = {"id": entry_id, "name": name, "family": bee["family"], "date": observed,
+                matched[name_key] = {"id": entry_id, "name": name, "accepted_name": bee["name"],
+                                     "family": bee["family"], "date": observed,
                                      "female_body_length_mm": bee.get("female_body_length_mm"),
                                      "body_length_basis": bee.get("body_length_basis")}
                 for field in ("female_itd_mm", "itd_sample_size", "itd_source"):

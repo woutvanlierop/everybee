@@ -33,6 +33,8 @@
 .controls .arrangement-label{position:static;width:auto;height:auto;overflow:visible;clip-path:none;align-self:center;font-size:13px;color:var(--muted)}
 .controls .group-label{position:static;width:auto;height:auto;overflow:visible;clip-path:none;align-self:center;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);cursor:pointer}
 .controls .group-label input{width:auto;height:auto;min-width:0;flex:none;margin:0}
+.bee-art.has-sticker{background:none;filter:none}
+.bee-art svg{display:block;width:100%;height:100%}
 @page{size:A4 landscape;margin:10mm}
 @media print{
   body{background:white}

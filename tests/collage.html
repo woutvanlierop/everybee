@@ -8,7 +8,7 @@
 <script>
 "use strict";
 const frame = document.getElementById("app");
-frame.addEventListener("load", () => {
+frame.addEventListener("load", async () => {
   const win = frame.contentWindow;
   const doc = frame.contentDocument;
   const result = document.getElementById("result");
@@ -16,6 +16,7 @@ frame.addEventListener("load", () => {
     if (!condition) throw new Error(message);
   }
   try {
+    assert(await win.eval("stickerReady"), "Species stickers could not be loaded");
     const species = Array.from({length: 100}, (_, i) => ({
       id: String(i), name: `Genus${Math.floor(i / 5)} species${i}`, family: "Apidae", date: null,
       female_body_length_mm: i % 2 ? 18 : 6, body_length_basis: i === 0 ? "itd_estimate" : i === 1 ? "itd_extrapolation" : "species",
@@ -196,6 +197,35 @@ frame.addEventListener("load", () => {
     doc.getElementById("search").value = "no matching species";
     doc.getElementById("search").dispatchEvent(new win.Event("input"));
     assert(doc.getElementById("export").disabled, "Empty collage can be exported");
+    const artworkSpecies = [
+      {id: "1", name: "Bombus hortorum", family: "Apidae", date: null, female_body_length_mm: 18},
+      {id: "synonym:psithyrus rupestris", name: "Psithyrus rupestris", accepted_name: "Bombus rupestris",
+        family: "Apidae", date: null},
+      {id: "2", name: "Osmia bicornis", family: "Megachilidae", date: null},
+    ];
+    doc.getElementById("toggle").click();
+    win.eval(`showResult(${JSON.stringify({species: artworkSpecies, rows: 3, review: []})})`);
+    const stickers = [...svg.querySelectorAll(".bee-drawing .sticker-image")];
+    assert(stickers.length === 2, "Supported species or synonym did not receive stickers");
+    assert(stickers.some(image => image.getAttribute("href") === win.eval("stickerUrls[0]")) &&
+      stickers.some(image => image.getAttribute("href") === win.eval("stickerUrls[6]")),
+    "Stickers did not use the correct species' artwork");
+    assert([...svg.querySelectorAll(".bee-drawing")].filter(drawing => !drawing.querySelector(".sticker-image")).length === 1,
+      "Unsupported species did not retain generic artwork");
+    for (const image of stickers) {
+      const drawing = image.parentElement.getBoundingClientRect();
+      const label = image.parentElement.parentElement.querySelector(".species-label").getBoundingClientRect();
+      assert(drawing.bottom <= label.top, "A species sticker overlaps its label");
+    }
+    assert(doc.querySelectorAll("#species-list .bee-art.has-sticker").length === 2,
+      "List view did not receive the species stickers");
+    win.dispatchEvent(new win.Event("beforeprint"));
+    assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 2,
+      "Print lost species stickers");
+    win.eval("stickerUrls[0] = undefined; stickerFailed = true; render()");
+    assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 1 &&
+      !doc.getElementById("artwork-status").hidden && !doc.getElementById("export").disabled,
+    "A failed sticker did not report the error and restore its generic artwork");
     result.textContent = "PASS";
   } catch (error) {
     result.textContent = `FAIL: ${error.message}`;

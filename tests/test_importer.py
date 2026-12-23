@@ -21,6 +21,7 @@ class ImporterTests(unittest.TestCase):
                            "Bee,Bombus terrestris,Bees,2023-04-02,,,,,,soort\n", CATALOGUE)
         self.assertEqual(len(result["species"]), 1)
         self.assertEqual(result["species"][0]["date"], "2023-04-02")
+        self.assertEqual(result["species"][0]["accepted_name"], "Bombus terrestris")
         self.assertEqual(result["species"][0]["female_body_length_mm"], 12.5)
         self.assertEqual(result["species"][0]["body_length_basis"], "species")
         self.assertEqual((result["species"][0]["female_itd_mm"], result["species"][0]["itd_sample_size"],
@@ -35,6 +36,7 @@ class ImporterTests(unittest.TestCase):
         synonym, accepted = result["species"]
         self.assertEqual((synonym["name"], synonym["date"]), ("Bombus oldname", "2023-04-02"))
         self.assertEqual((accepted["name"], accepted["date"]), ("Bombus terrestris", "2024-06-01"))
+        self.assertEqual(synonym["accepted_name"], "Bombus terrestris")
         self.assertNotEqual(synonym["id"], accepted["id"])
         for field in ("family", "female_body_length_mm", "body_length_basis",
                       "female_itd_mm", "itd_sample_size", "itd_source"):
