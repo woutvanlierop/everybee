@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from importer import normalise
 from scripts import build_catalogue
 
 
@@ -17,6 +18,8 @@ class CatalogueBuilderTests(unittest.TestCase):
         self.assertEqual({row["family"] for row in species}, set(build_catalogue.FAMILIES))
         self.assertTrue(catalogue["synonyms"])
         self.assertTrue(all(name and key in keys for name, key in catalogue["synonyms"]))
+        accepted_names = {normalise(row["name"]) for row in species}
+        self.assertTrue(all(normalise(name) not in accepted_names for name, _ in catalogue["synonyms"]))
         self.assertTrue(all(row["female_body_length_mm"] > 0 for row in species))
         self.assertEqual({row["body_length_basis"] for row in species},
                          {"species", "itd_estimate", "itd_extrapolation", "genus", "family", "all_bees"})
@@ -144,6 +147,8 @@ class CatalogueBuilderTests(unittest.TestCase):
              "synonym": True, "acceptedKey": 1},
             {"key": 3, "canonicalName": "Bombus missing", "taxonomicStatus": "SYNONYM",
              "synonym": True, "acceptedKey": 999},
+            {"key": 4, "canonicalName": "bombus  terrestris", "taxonomicStatus": "SYNONYM",
+             "synonym": True, "acceptedKey": 1},
         ]
         with patch.object(build_catalogue, "FAMILIES", ("Apidae",)), \
                 patch.object(build_catalogue, "family_records", return_value=iter(records)):

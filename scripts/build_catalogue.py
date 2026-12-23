@@ -7,6 +7,7 @@ import math
 import os
 import tempfile
 import time
+import unicodedata
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -285,11 +286,17 @@ def build():
     measurements = read_female_body_lengths()
     model = fit_log_body_length(measurements)
     add_female_body_lengths(rows, measurements, model)
+    def normalise_name(name):
+        return " ".join(unicodedata.normalize("NFC", name).split()).casefold()
+
+    accepted_names = {normalise_name(row["name"]) for row in rows}
     return {"version": 1, "source": "GBIF Backbone Taxonomy", "dataset": DATASET,
             "retrieved": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "families": list(FAMILIES), "body_length_source": BODY_LENGTH_SOURCE, "body_length_model": model,
             "itd_sources": ITD_SOURCES, "species": rows,
-            "synonyms": sorted((name, key) for name, key in synonyms if key in species)}
+            "synonyms": sorted((name, key) for name, key in synonyms
+                               if key in species
+                               and normalise_name(name) not in accepted_names)}
 
 
 def main():

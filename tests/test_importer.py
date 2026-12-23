@@ -41,14 +41,14 @@ class ImporterTests(unittest.TestCase):
             self.assertEqual(synonym[field], accepted[field])
         self.assertEqual(result["review"], [])
 
-    def test_conflicting_synonyms_and_accepted_names_are_ambiguous(self):
+    def test_accepted_names_take_priority_over_conflicting_synonyms(self):
         catalogue = {**CATALOGUE, "synonyms": [
-            ["Bombus terrestris", "2"], ["Ambigua example", "1"], ["Ambigua example", "2"]]}
+            ["bombus  terrestris", "2"], ["Ambigua example", "1"], ["Ambigua example", "2"]]}
         result = parse_csv(HEADER + "Bee,Bombus terrestris,Bees,2024-06-01,,,,,,soort\n"
                            "Bee,Ambigua example,Bees,2024-06-01,,,,,,synoniem\n", catalogue)
-        self.assertEqual(result["species"], [])
-        self.assertEqual([item["reason"] for item in result["review"]],
-                         ["Ambiguous catalogue match", "Ambiguous catalogue match"])
+        self.assertEqual([item["id"] for item in result["species"]], ["1"])
+        self.assertEqual(result["species"][0]["female_body_length_mm"], 12.5)
+        self.assertEqual([item["reason"] for item in result["review"]], ["Ambiguous catalogue match"])
 
     def test_invalid_synonym_target_is_rejected(self):
         catalogue = {**CATALOGUE, "synonyms": [["Bombus oldname", "999"]]}
