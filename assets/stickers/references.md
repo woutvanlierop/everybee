@@ -58,3 +58,42 @@ require microscopic examination.
 | *Nomada signata* | [iNaturalist](https://www.inaturalist.org/observations/206978343) | Red-striped thorax, yellow spots on propodeum and extensive yellow on abdomen. [info fauna](https://species.infofauna.ch/groupe/1/portrait/1527) |
 | *Nomada zonata* | [iNaturalist](https://www.inaturalist.org/observations/349881597) | Variable black abdomen with lateral yellow spots, often red; dark red legs with black femora. [NatureSpot](https://www.naturespot.org/species/Nomada-zonata) |
 | *Xylocopa violacea* | [iNaturalist](https://www.inaturalist.org/observations/389351803) | Large glossy black bee with dark, violet-iridescent wings. [The Nature Library](https://thenaturelibrary.org/species/xylocopa-violacea) |
+
+### Additional drafts
+
+The photographs for *Eucera longicornis* and *Megachile willughbiella*
+were not marked female. The illustration for *Halictus tumulorum* also
+serves imports named *Seladonia tumulorum*, a synonym in the app's catalogue.
+
+| Species | Photo reference | Selected female field traits and source |
+| --- | --- | --- |
+| *Andrena haemorrhoa* | [iNaturalist](https://www.inaturalist.org/observations/368319929) | Orange-brown thorax, shiny dark abdomen and orange tail fringe. [info fauna](https://species.infofauna.ch/groupe/1/portrait/373) |
+| *Andrena nitida* | [iNaturalist](https://www.inaturalist.org/observations/353786644) | Reddish-brown thoracic hair, shiny dark abdomen, black tip and black-and-white scopa. [info fauna](https://species.infofauna.ch/groupe/1/portrait/379) |
+| *Andrena rosae* | [iNaturalist](https://www.inaturalist.org/observations/143872875) | Yellow-brown hair and often red first abdominal segments; dark individuals occur. [info fauna](https://species.infofauna.ch/groupe/1/portrait/453) |
+| *Andrena trimmerana* | [iNaturalist](https://www.inaturalist.org/observations/265880863) | Dark and red abdominal forms occur; long hairs on the first segments distinguish the red form from *A. rosae*. [info fauna](https://species.infofauna.ch/groupe/1/portrait/459) |
+| *Andrena vaga* | [iNaturalist](https://www.inaturalist.org/observations/354416384) | Entire thorax grey-white, shiny black abdomen, dark scopa and smoky wings. [info fauna](https://species.infofauna.ch/groupe/1/portrait/384) |
+| *Andrena ventralis* | [iNaturalist](https://www.inaturalist.org/observations/155329203) | Pale hairs, narrow abdominal hair bands and red underside of abdomen. [info fauna](https://species.infofauna.ch/groupe/1/portrait/460) |
+| *Andrena wilkella* | [iNaturalist](https://www.inaturalist.org/observations/374089493) | Grey-brown thorax, narrow hair bands, orange hind tibiae and tarsi. [info fauna](https://species.infofauna.ch/groupe/1/portrait/462) |
+| *Anthidium manicatum* | [iNaturalist](https://www.inaturalist.org/observations/416128068) | Stocky black body with paired yellow lateral abdominal spots. [Minnesota Seasons](https://www.minnesotaseasons.com/Insects/European_wool_carder_bee.html) |
+| *Apis mellifera* | [iNaturalist](https://www.inaturalist.org/observations/419839303) | Hairy thorax and brown or amber-banded abdomen; worker hind legs have pollen baskets. [Backyard Farmer](https://backyard-farmer.com/western-honey-bee-identification/) |
+| *Chelostoma campanularum* | [iNaturalist](https://www.inaturalist.org/observations/293735570) | Slender dark bee, with pale pollen-carrying hairs beneath the abdomen. [Backyard Farmer](https://backyard-farmer.com/bee-species-profile-harebell-carpenter-bee-chelostoma-campanularum/) |
+| *Colletes cunicularius* | [iNaturalist](https://www.inaturalist.org/observations/344432879) | Unlike other indigenous *Colletes*, females lack distinct pale terminal abdominal hair bands. [info fauna](https://species.infofauna.ch/groupe/1/portrait/478) |
+| *Colletes hederae* | [iNaturalist](https://www.inaturalist.org/observations/406782707) | Rusty upper thorax and wide pale abdominal bands. [info fauna](https://species.infofauna.ch/groupe/1/portrait/483) |
+| *Dasypoda hirtipes* | [iNaturalist](https://www.inaturalist.org/observations/389397746) | Golden-brown thorax, banded abdomen and very long golden hind-leg pollen hairs. [HoneyBee & Co.](https://honeybeeandco.uk/pantaloon-bee/) |
+| *Eucera longicornis* | [iNaturalist](https://www.inaturalist.org/observations/366338415) | Female has short antennae, brown thoracic hair and dark abdomen with pale hair patches. [Backyard Farmer](https://backyard-farmer.com/bee-species-profile-long-horned-bee-eucera-longicornis/) |
+| *Halictus quadricinctus* | [iNaturalist](https://www.inaturalist.org/observations/231808492) | Robust dark bee with pale terminal hair bands narrowed in the centre. [info fauna](https://species.infofauna.ch/groupe/1/portrait/2170) |
+| *Halictus rubicundus* | [iNaturalist](https://www.inaturalist.org/observations/373715773) | Non-metallic, with orange-red hind tibiae and tarsi. [info fauna](https://species.infofauna.ch/groupe/1/portrait/2171) |
+| *Halictus scabiosae* | [iNaturalist](https://www.inaturalist.org/observations/356462507) | Beige-yellow hairs at bases and margins of abdominal segments. [info fauna](https://species.infofauna.ch/groupe/1/portrait/2172) |
+| *Halictus tumulorum* | [iNaturalist](https://www.inaturalist.org/observations/120710080) | Dark metallic blue-green body and pale terminal hair bands; similar species require close examination. [info fauna](https://species.infofauna.ch/groupe/1/portrait/2179) |
+| *Heriades truncorum* | [iNaturalist](https://www.inaturalist.org/observations/237676657) | Small elongated bee with white terminal hair bands and orange ventral scopa. [JungleDragon](https://www.jungledragon.com/specie/29630/large-headed_armoured-resin_bee.html) |
+| *Hoplitis leucomelana* | [iNaturalist](https://www.inaturalist.org/observations/55251973) | Slender black bee with narrow white abdominal hair bands; front bands interrupted. [Wildbienen.de](https://wildbienen.de/eb-oleuc.htm) |
+| *Hylaeus hyalinatus* | [iNaturalist](https://www.inaturalist.org/observations/125498213) | Slender black bee with small yellow facial marks and yellow at the wing bases and hind tibiae. [Insects.ch](https://www.insects.ch/art/hylaeus-hyalinatus/) |
+| *Lasioglossum calceatum* | [iNaturalist](https://www.inaturalist.org/observations/252030650) | Dark abdominal plates with pale margins and pale hairs at their bases. [info fauna](https://species.infofauna.ch/groupe/1/portrait/1221) |
+| *Lasioglossum leucozonium* | [iNaturalist](https://www.inaturalist.org/observations/188938991) | Whitish to yellowish hair on head and thorax, pale hairs at abdominal segment bases. [Naturaleza Para Todos](https://www.naturalezaparatodos.es/2026/02/18/lasioglossum-leucozonium-abeja-minera-abeja-solitaria/) |
+| *Lasioglossum morio* | [iNaturalist](https://www.inaturalist.org/observations/274657948) | Small dark bee with metallic green-to-bronze head and thorax. [Wildbiene.org](https://www.wildbiene.org/wildbienenarten/dunkelgruene-schmalbiene) |
+| *Megachile centuncularis* | [iNaturalist](https://www.inaturalist.org/observations/320380615) | Pale ventral scopa and dark hairs at abdomen tip. [Canadian Journal of Arthropod Identification](https://cjai.biologicalsurvey.ca/srpg_18/Species/14M_centuncularis/M_centuncularis_species_page.html) |
+| *Megachile ericetorum* | [iNaturalist](https://www.inaturalist.org/observations/369513546) | Continuous pale abdominal hair bands and yellowish ventral scopa. [Canadian Journal of Arthropod Identification](https://cjai.biologicalsurvey.ca/srpg_18/Species/26M_ericetorum/M_ericetorum_species_page.html) |
+| *Megachile willughbiella* | [iNaturalist](https://www.inaturalist.org/observations/292719225) | Robust, dark, with pale abdominal hair bands and orange ventral scopa, black toward the tip. [HoneyBee & Co.](https://honeybeeandco.uk/fr/megachile-de-willughby/) |
+| *Osmia bicornis* | [iNaturalist](https://www.inaturalist.org/observations/368612076) | Light-brown thorax, orange-red abdomen and two small facial horns. [NHSN](https://www.nhsn.org.uk/species/red-mason-bee/) |
+| *Osmia caerulescens* | [iNaturalist](https://www.inaturalist.org/observations/290226500) | Dark metallic blue-black female with black ventral scopa. [HoneyBee & Co.](https://honeybeeandco.uk/blue-mason-bee/) |
+| *Sphecodes albilabris* | [iNaturalist](https://www.inaturalist.org/observations/243102829) | Black head and thorax, mostly red abdomen with black tip, dark smoky wings. [info fauna](https://species.infofauna.ch/groupe/1/portrait/2180) |

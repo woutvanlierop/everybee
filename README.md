@@ -1,7 +1,7 @@
 # Everybee
 
 An experimental, static bee life-list collage inspired by [Everybird](https://github.com/yusuftaleb/everybird).
-Thirty-one bee species use AI-generated draft stickers; other species use generic
+Sixty-one bee species use AI-generated draft stickers; other species use generic
 illustrations. The drafts have not been reviewed by a specialist and must not
 be used as identification guides. Their [reference sources and limitations](assets/stickers/references.md)
 are documented alongside the artwork.

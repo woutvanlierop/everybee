@@ -28,6 +28,14 @@ const stickerSpecies = new Map([
   "Anthophora furcata", "Anthophora plumipes", "Anthophora quadrimaculata", "Nomada flava",
   "Nomada fucata", "Nomada goodeniana", "Nomada lathburiana", "Nomada marshamella",
   "Nomada signata", "Nomada zonata", "Xylocopa violacea",
+  "Andrena haemorrhoa", "Andrena nitida", "Andrena rosae", "Andrena trimmerana", "Andrena vaga",
+  "Andrena ventralis", "Andrena wilkella", "Anthidium manicatum", "Apis mellifera",
+  "Chelostoma campanularum", "Colletes cunicularius", "Colletes hederae", "Dasypoda hirtipes",
+  "Eucera longicornis", "Halictus quadricinctus", "Halictus rubicundus", "Halictus scabiosae",
+  "Halictus tumulorum", "Heriades truncorum", "Hoplitis leucomelana", "Hylaeus hyalinatus",
+  "Lasioglossum calceatum", "Lasioglossum leucozonium", "Lasioglossum morio",
+  "Megachile centuncularis", "Megachile ericetorum", "Megachile willughbiella",
+  "Osmia bicornis", "Osmia caerulescens", "Sphecodes albilabris",
 ].map((name, index) => [name.toLowerCase(), index]));
 const stickerUrls = [];
 let stickerLoaded = false;

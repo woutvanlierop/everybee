@@ -202,15 +202,18 @@ frame.addEventListener("load", async () => {
       {id: "synonym:psithyrus rupestris", name: "Psithyrus rupestris", accepted_name: "Bombus rupestris",
         family: "Apidae", date: null},
       {id: "3", name: "Andrena fulva", family: "Andrenidae", date: null},
-      {id: "2", name: "Osmia bicornis", family: "Megachilidae", date: null},
+      {id: "synonym:seladonia tumulorum", name: "Seladonia tumulorum", accepted_name: "Halictus tumulorum",
+        family: "Halictidae", date: null},
+      {id: "2", name: "Osmia cornuta", family: "Megachilidae", date: null},
     ];
     doc.getElementById("toggle").click();
-    win.eval(`showResult(${JSON.stringify({species: artworkSpecies, rows: 4, review: []})})`);
+    win.eval(`showResult(${JSON.stringify({species: artworkSpecies, rows: 5, review: []})})`);
     const stickers = [...svg.querySelectorAll(".bee-drawing .sticker-image")];
-    assert(stickers.length === 3, "Supported species or synonym did not receive stickers");
+    assert(stickers.length === 4, "Supported species or synonym did not receive stickers");
     assert(stickers.some(image => image.getAttribute("href") === win.eval("stickerUrls[0]")) &&
       stickers.some(image => image.getAttribute("href") === win.eval("stickerUrls[6]")) &&
-      stickers.some(image => image.getAttribute("href") === win.eval('stickerUrls[stickerSpecies.get("andrena fulva")]')),
+      stickers.some(image => image.getAttribute("href") === win.eval('stickerUrls[stickerSpecies.get("andrena fulva")]')) &&
+      stickers.some(image => image.getAttribute("href") === win.eval('stickerUrls[stickerSpecies.get("halictus tumulorum")]')),
     "Stickers did not use the correct species' artwork");
     assert([...svg.querySelectorAll(".bee-drawing")].filter(drawing => !drawing.querySelector(".sticker-image")).length === 1,
       "Unsupported species did not retain generic artwork");
@@ -219,13 +222,13 @@ frame.addEventListener("load", async () => {
       const label = image.parentElement.parentElement.querySelector(".species-label").getBoundingClientRect();
       assert(drawing.bottom <= label.top, "A species sticker overlaps its label");
     }
-    assert(doc.querySelectorAll("#species-list .bee-art.has-sticker").length === 3,
+    assert(doc.querySelectorAll("#species-list .bee-art.has-sticker").length === 4,
       "List view did not receive the species stickers");
     win.dispatchEvent(new win.Event("beforeprint"));
-    assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 3,
+    assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 4,
       "Print lost species stickers");
     win.eval("stickerUrls[0] = undefined; stickerFailed = true; render()");
-    assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 2 &&
+    assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 3 &&
       !doc.getElementById("artwork-status").hidden && !doc.getElementById("export").disabled,
     "A failed sticker did not report the error and restore its generic artwork");
     result.textContent = "PASS";
