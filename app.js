@@ -38,6 +38,7 @@ const stickerSpecies = new Map([
   "Osmia bicornis", "Osmia caerulescens", "Sphecodes albilabris",
 ].map((name, index) => [name.toLowerCase(), index]));
 const stickerUrls = [];
+const stickerProfiles = [];
 let stickerLoaded = false;
 let stickerFailed = false;
 // Load the fixed set on every visit, so image requests do not reveal imported species.
@@ -45,7 +46,7 @@ const stickerReady = (async () => {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 640;
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", {willReadFrequently: true});
   if (!context) throw new Error("Could not prepare species illustrations.");
   const results = await Promise.all([...stickerSpecies.keys()].map((name, index) => new Promise(resolve => {
     const path = `assets/stickers/${name.replace(" ", "-")}.webp`;
@@ -54,6 +55,24 @@ const stickerReady = (async () => {
       try {
         context.clearRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        const bands = Array.from({length: Math.ceil(canvas.height / 32)}, () => ({
+          left: canvas.width, right: 0,
+        }));
+        for (let y = 0; y < canvas.height; y++) {
+          const band = bands[Math.floor(y / 32)];
+          for (let x = 0; x < canvas.width; x++) {
+            if (!pixels[(y * canvas.width + x) * 4 + 3]) continue;
+            band.left = Math.min(band.left, x);
+            band.right = Math.max(band.right, x + 1);
+          }
+        }
+        // The 512:640 image is centered within the SVG's 60-by-66 image viewport.
+        stickerProfiles[index] = bands.flatMap((band, row) => band.right > band.left ? [{
+          left: -26.4 + band.left * 66 / 640 - 1, right: -26.4 + band.right * 66 / 640 + 1,
+          top: -33 + row * 32 * 66 / 640 - 1, bottom: -33 + (row + 1) * 32 * 66 / 640 + 1,
+        }] : []);
+        if (!stickerProfiles[index].length) throw new Error("Species illustration is empty.");
         stickerUrls[index] = canvas.toDataURL("image/webp", 0.9);
         resolve(true);
       } catch (error) {
@@ -171,6 +190,30 @@ function bodyLengthScale(bee) {
   return Number.isFinite(length) && length > 0 ? length / referenceBodyLengthMm : 1;
 }
 
+function looseBeeBounds(bee, index) {
+  const artwork = stickerIndex(bee);
+  const profile = hasSticker(artwork) ? stickerProfiles[artwork] : [
+    {left: -33, right: 33, top: -28, bottom: -2},
+    {left: -27, right: 27, top: -28, bottom: 12},
+    {left: -19, right: 19, top: -17, bottom: 31},
+  ];
+  const angle = [-14, 9, -5, 15][index % 4] * Math.PI / 180;
+  const cos = Math.cos(angle), sin = Math.sin(angle), scale = bodyLengthScale(bee);
+  const bands = profile.map(bounds => {
+    const corners = [bounds.left, bounds.right].flatMap(x => [bounds.top, bounds.bottom].map(y => ({
+      x: (x * cos - y * sin) * scale,
+      y: (x * sin + y * cos) * scale,
+    })));
+    return {left: Math.min(...corners.map(p => p.x)), right: Math.max(...corners.map(p => p.x)),
+      top: Math.min(...corners.map(p => p.y)), bottom: Math.max(...corners.map(p => p.y))};
+  });
+  const left = Math.min(...bands.map(band => band.left)), top = Math.min(...bands.map(band => band.top));
+  return {left, top, width: Math.max(...bands.map(band => band.right)) - left,
+    height: Math.max(...bands.map(band => band.bottom)) - top,
+    bands: bands.map(band => ({left: band.left - left, right: band.right - left,
+      top: band.top - top, bottom: band.bottom - top}))};
+}
+
 function arrangeGroups(groups, width, height, scale, arrangement) {
   const gap = (arrangement === "free" ? 22 : 12) * scale;
   const positions = [];
@@ -235,7 +278,7 @@ function arrangeBees(groups, width, height, arrangement) {
   const positions = [];
   const cells = new Map();
   const cellSize = 128;
-  const gap = arrangement === "free" ? 12 : 6;
+  const gap = 2;
   const aspect = Math.sqrt(width / height);
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
@@ -252,7 +295,7 @@ function arrangeBees(groups, width, height, arrangement) {
   groups.forEach(group => {
     const halfWidth = group.width / 2 + gap / 2;
     const halfHeight = group.height / 2 + gap / 2;
-    const spacing = Math.max(12, Math.min(24, Math.min(halfWidth, halfHeight)));
+    const spacing = 12;
     for (let step = 0; ; step++) {
       const radius = spacing * Math.sqrt(step);
       const angle = step * goldenAngle + group.index * goldenAngle;
@@ -260,10 +303,20 @@ function arrangeBees(groups, width, height, arrangement) {
       const y = radius * Math.sin(angle) / aspect;
       const box = {left: x - halfWidth, right: x + halfWidth, top: y - halfHeight, bottom: y + halfHeight};
       const keys = cellKeys(box);
-      const overlaps = keys.some(key => (cells.get(key) || []).some(other =>
-        box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top));
+      const bands = group.bounds ? group.bounds.bands : [{left: 0, right: group.width, top: 0, bottom: group.height}];
+      const overlaps = keys.some(key => (cells.get(key) || []).some(other => {
+        if (box.left >= other.right || box.right <= other.left ||
+          box.top >= other.bottom || box.bottom <= other.top) return false;
+        return bands.some(band => other.bands.some(otherBand =>
+          box.left + band.left < otherBand.right &&
+          box.left + band.right + gap > otherBand.left &&
+          box.top + band.top < otherBand.bottom &&
+          box.top + band.bottom + gap > otherBand.top));
+      }));
       if (overlaps) continue;
       positions.push({group, x, y});
+      box.bands = bands.map(band => ({left: box.left + band.left, right: box.left + band.right + gap,
+        top: box.top + band.top, bottom: box.top + band.bottom + gap}));
       keys.forEach(key => {
         if (!cells.has(key)) cells.set(key, []);
         cells.get(key).push(box);
@@ -307,11 +360,12 @@ function drawCollage(aspectRatio) {
     const columns = Math.ceil(Math.sqrt(species.length * 1.4));
     const rows = Math.ceil(species.length / columns);
     const largestBee = Math.max(...species.map(bodyLengthScale));
-    const cellWidth = looseBees ? 84 * largestBee : Math.max(105, 70 * largestBee);
+    const bounds = looseBees ? looseBeeBounds(species[0], index) : null;
+    const cellWidth = bounds ? bounds.width : Math.max(105, 70 * largestBee);
     const stickerLabelHeight = showNames && species.some(bee => hasSticker(stickerIndex(bee))) ?
       80 * largestBee + 30 : 0;
-    const cellHeight = looseBees ? 84 * largestBee : Math.max(100, 62 * largestBee + 8, stickerLabelHeight);
-    return {genus, species, index, columns, cellWidth, cellHeight,
+    const cellHeight = bounds ? bounds.height : Math.max(100, 62 * largestBee + 8, stickerLabelHeight);
+    return {genus, species, index, columns, cellWidth, cellHeight, bounds,
       width: grouped ? columns * cellWidth + 54 : cellWidth,
       height: grouped ? rows * cellHeight + 50 : cellHeight};
   }).sort((a, b) => b.height - a.height || b.width - a.width);
@@ -355,10 +409,11 @@ function drawCollage(aspectRatio) {
       const col = i % group.columns, row = Math.floor(i / group.columns);
       const rowCount = Math.min(group.columns, group.species.length - row * group.columns);
       const cx = grouped ? 17 + (group.columns - rowCount) * group.cellWidth / 2 +
-        col * group.cellWidth + group.cellWidth / 2 + (row % 2 ? 18 : 0) + (i % 3 - 1) * 3 : group.cellWidth / 2;
+        col * group.cellWidth + group.cellWidth / 2 + (row % 2 ? 18 : 0) + (i % 3 - 1) * 3 :
+        looseBees ? -group.bounds.left : group.cellWidth / 2;
       const cy = grouped ? 35 + row * group.cellHeight + Math.max(32, group.cellHeight / 2) +
         (col % 2 ? 5 : 0) + (i % 4 - 1.5) * 2 :
-        looseBees || group.cellHeight > 100 ? group.cellHeight / 2 : 46;
+        looseBees ? -group.bounds.top : group.cellHeight > 100 ? group.cellHeight / 2 : 46;
       const sticker = svgElement("g", {transform: `translate(${cx} ${cy})`});
       const bodyLength = Number(bee.female_body_length_mm);
       const sizeMm = Number.isFinite(bodyLength) && bodyLength > 0 ? bodyLength : referenceBodyLengthMm;

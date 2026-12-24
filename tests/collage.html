@@ -15,6 +15,45 @@ frame.addEventListener("load", async () => {
   function assert(condition, message) {
     if (!condition) throw new Error(message);
   }
+  async function assertPaintedBees(mode, oval) {
+    const svg = doc.getElementById("artboard");
+    const view = svg.viewBox.baseVal;
+    const canvas = doc.createElement("canvas");
+    canvas.width = 550;
+    canvas.height = Math.round(550 * view.height / view.width);
+    const context = canvas.getContext("2d", {willReadFrequently: true});
+    const occupied = new Uint8Array(canvas.width * canvas.height);
+    for (const group of svg.children) {
+      const imageSvg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      imageSvg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      imageSvg.setAttribute("viewBox", `${-view.width * 0.05} ${-view.height * 0.05} ${view.width * 1.1} ${view.height * 1.1}`);
+      imageSvg.append(group.cloneNode(true));
+      const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(imageSvg)], {type: "image/svg+xml"}));
+      const image = new Image();
+      try {
+        image.src = url;
+        await image.decode();
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let painted = false;
+      for (let i = 0; i < occupied.length; i++) {
+        if (pixels[i * 4 + 3] <= 128) continue;
+        painted = true;
+        assert(!occupied[i], `${mode}: visible bees overlap`);
+        occupied[i] = 1;
+        const x = (i % canvas.width + 0.5) / canvas.width * 1.1 - 0.05;
+        const y = (Math.floor(i / canvas.width) + 0.5) / canvas.height * 1.1 - 0.05;
+        assert(x >= 0 && x <= 1 && y >= 0 && y <= 1, `${mode}: a visible bee is clipped`);
+        if (oval) assert((2 * x - 1) ** 2 + (2 * y - 1) ** 2 <= 1.01,
+          `${mode}: a visible bee is outside the oval`);
+      }
+      assert(painted, `${mode}: a bee has no visible artwork`);
+    }
+  }
   try {
     assert(await win.eval("stickerReady"), "Species stickers could not be loaded");
     const species = Array.from({length: 100}, (_, i) => ({
@@ -99,6 +138,14 @@ frame.addEventListener("load", async () => {
       }), `${mode}: desktop genus is clipped`);
     }
     const grouping = doc.getElementById("group-genus");
+    const packingScales = win.eval(`(() => {
+      const groups = Array.from({length: 100}, (_, i) => ({
+        width: i % 2 ? 126 : 42, height: i % 2 ? 126 : 42, index: i,
+      })).sort((a, b) => b.height - a.height);
+      return ["free", "oval"].map(mode => arrangeBees(groups, 1000, 620, mode).scale);
+    })()`);
+    assert(packingScales[0] > 0.62 && packingScales[1] > 0.60,
+      "Ungrouped bees are too small or spread too far apart");
     showNames.checked = false;
     showNames.dispatchEvent(new win.Event("change"));
     grouping.checked = false;
@@ -112,7 +159,7 @@ frame.addEventListener("load", async () => {
       assert([...svg.children].every(group => group.children.length === 1 &&
         group.firstElementChild.querySelector("title")), `${mode}: genus backgrounds or headings remain`);
       const rect = svg.getBoundingClientRect();
-      assert([...svg.children].every(group => {
+      if (mode === "fit") assert([...svg.children].every(group => {
         const box = group.getBoundingClientRect();
         return box.left >= rect.left - 0.1 && box.right <= rect.right + 0.1 &&
           box.top >= rect.top - 0.1 && box.bottom <= rect.bottom + 0.1;
@@ -121,21 +168,7 @@ frame.addEventListener("load", async () => {
         const boxes = [...svg.children].map(group => group.getBoundingClientRect());
         const centers = boxes.map(box => Math.round((box.top + box.bottom) * 5) / 10);
         assert(new Set(centers).size > 40, `${mode}: bees still form rows`);
-        for (let i = 0; i < boxes.length; i++) {
-          const a = boxes[i];
-          if (mode === "oval") {
-            for (const x of [a.left, a.right]) for (const y of [a.top, a.bottom]) {
-              assert(((x - rect.left - rect.width / 2) / (rect.width / 2)) ** 2 +
-                ((y - rect.top - rect.height / 2) / (rect.height / 2)) ** 2 <= 1.01,
-              "An ungrouped bee is outside the oval");
-            }
-          }
-          for (let j = i + 1; j < boxes.length; j++) {
-            const b = boxes[j];
-            assert(a.right <= b.left + 0.1 || b.right <= a.left + 0.1 ||
-              a.bottom <= b.top + 0.1 || b.bottom <= a.top + 0.1, `${mode}: bees overlap`);
-          }
-        }
+        await assertPaintedBees(mode, mode === "oval");
         const layout = [...svg.children].map(group => group.getAttribute("transform")).join(";");
         arrangement.dispatchEvent(new win.Event("change"));
         assert([...svg.children].map(group => group.getAttribute("transform")).join(";") === layout,
@@ -145,16 +178,7 @@ frame.addEventListener("load", async () => {
     win.dispatchEvent(new win.Event("beforeprint"));
     assert(svg.querySelectorAll("title").length === 100 &&
       svg.querySelectorAll(".species-label").length === 0, "Print lost ungrouped bees or restored labels");
-    const printWidth = svg.viewBox.baseVal.width, printHeight = svg.viewBox.baseVal.height;
-    for (const group of svg.children) {
-      const bounds = group.getBBox();
-      const matrix = group.transform.baseVal.consolidate().matrix;
-      for (const x of [bounds.x, bounds.x + bounds.width]) for (const y of [bounds.y, bounds.y + bounds.height]) {
-        const px = matrix.a * x + matrix.e, py = matrix.d * y + matrix.f;
-        assert(((px - printWidth / 2) / (printWidth / 2)) ** 2 +
-          ((py - printHeight / 2) / (printHeight / 2)) ** 2 <= 1.01, "A printed bee is outside the oval");
-      }
-    }
+    await assertPaintedBees("print", true);
     win.dispatchEvent(new win.Event("resize"));
     assert(!doc.querySelector("#species-list h3") && doc.querySelectorAll("#species-list .bee").length === 100,
       "Ungrouped list is incorrect");
@@ -167,11 +191,12 @@ frame.addEventListener("load", async () => {
       const rect = svg.getBoundingClientRect();
       assert(svg.querySelectorAll("title").length === 100 && rect.height <= win.innerHeight,
         `${mode}: phone collage does not fit`);
-      assert([...svg.children].every(group => {
+      if (mode === "fit") assert([...svg.children].every(group => {
         const box = group.getBoundingClientRect();
         return box.left >= rect.left - 0.1 && box.right <= rect.right + 0.1 &&
           box.top >= rect.top - 0.1 && box.bottom <= rect.bottom + 0.1;
       }), `${mode}: phone bee is clipped`);
+      else if (mode === "oval") await assertPaintedBees("phone oval", true);
     }
     doc.getElementById("search").value = "species42";
     doc.getElementById("search").dispatchEvent(new win.Event("input"));
@@ -227,6 +252,36 @@ frame.addEventListener("load", async () => {
     win.dispatchEvent(new win.Event("beforeprint"));
     assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 4,
       "Print lost species stickers");
+    const stickerNames = win.eval("[...stickerSpecies.keys()]");
+    const mixedSpecies = Array.from({length: 100}, (_, i) => ({
+      id: String(i), name: stickerNames[i] || `Generic species${i}`, family: "Apidae",
+      female_body_length_mm: 6 + i % 13,
+    }));
+    frame.style.width = "1200px";
+    frame.style.height = "800px";
+    grouping.checked = false;
+    showNames.checked = false;
+    win.eval(`showResult(${JSON.stringify({species: mixedSpecies, rows: 100, review: []})})`);
+    for (const mode of ["free", "oval"]) {
+      arrangement.value = mode;
+      arrangement.dispatchEvent(new win.Event("change"));
+      assert(svg.querySelectorAll(".sticker-image").length === stickerNames.length,
+        `${mode}: species stickers were lost`);
+      const previousScale = win.eval(`(() => {
+        const groups = visibleGroups.map(([, species], index) => ({
+          width: 84 * bodyLengthScale(species[0]), height: 84 * bodyLengthScale(species[0]), index,
+        })).sort((a, b) => b.height - a.height || b.width - a.width);
+        return arrangeBees(groups, artboard.viewBox.baseVal.width, artboard.viewBox.baseVal.height, "${mode}").scale;
+      })()`);
+      const scale = svg.firstElementChild.transform.baseVal.consolidate().matrix.a;
+      assert(scale > previousScale * 1.18, `${mode}: artwork is not packed closely enough`);
+      await assertPaintedBees(`mixed ${mode}`, mode === "oval");
+    }
+    win.dispatchEvent(new win.Event("beforeprint"));
+    await assertPaintedBees("mixed print", true);
+    grouping.checked = true;
+    showNames.checked = true;
+    win.eval(`showResult(${JSON.stringify({species: artworkSpecies, rows: 5, review: []})})`);
     win.eval("stickerUrls[0] = undefined; stickerFailed = true; render()");
     assert(svg.querySelectorAll(".bee-drawing .sticker-image").length === 3 &&
       !doc.getElementById("artwork-status").hidden && !doc.getElementById("export").disabled,
