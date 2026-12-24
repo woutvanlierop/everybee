@@ -232,6 +232,53 @@ frame.addEventListener("load", async () => {
       {id: "2", name: "Osmia cornuta", family: "Megachilidae", date: null},
     ];
     doc.getElementById("toggle").click();
+    const newArtworkNames = [
+      "Epeolus variegatus", "Nomada distinguenda", "Nomada fabriciana", "Nomada ferruginata",
+      "Nomada flavopicta", "Andrena nycthemera", "Andrena ovatula", "Andrena mitis",
+    ];
+    const newArtworkSpecies = newArtworkNames.map((name, i) => ({
+      id: `new-${i}`, name, family: "Apidae", date: null,
+    })).concat([
+      {id: "synonym:epeolus notatus", name: "Epeolus notatus", accepted_name: "Epeolus variegatus",
+        family: "Apidae", date: null},
+      {id: "generic", name: "Osmia cornuta", family: "Megachilidae", date: null},
+    ]);
+    win.eval(`showResult(${JSON.stringify({species: newArtworkSpecies, rows: newArtworkSpecies.length, review: []})})`);
+    const newStickers = [...svg.querySelectorAll(".bee-drawing .sticker-image")];
+    assert(newStickers.length === newArtworkNames.length + 1 &&
+      doc.querySelectorAll("#species-list .bee-art.has-sticker").length === newArtworkNames.length + 1,
+    "New stickers or their synonym did not appear in collage and list views");
+    for (const name of newArtworkNames) {
+      const url = win.eval(`stickerUrls[stickerSpecies.get(${JSON.stringify(name.toLowerCase())})]`);
+      assert(newStickers.some(image => image.getAttribute("href") === url), `Missing artwork for ${name}`);
+    }
+    const synonymUrl = win.eval('stickerUrls[stickerSpecies.get("epeolus variegatus")]');
+    assert(newStickers.filter(image => image.getAttribute("href") === synonymUrl).length === 2 &&
+      [...svg.querySelectorAll(".bee-drawing")].filter(drawing => !drawing.querySelector(".sticker-image")).length === 1,
+    "New sticker synonym or generic fallback is incorrect");
+    const alphaAspect = async url => {
+      const image = new win.Image();
+      image.src = url;
+      await image.decode();
+      const canvas = doc.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d", {willReadFrequently: true});
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let left = canvas.width, right = -1, top = canvas.height, bottom = -1;
+      for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+        if (pixels[(y * canvas.width + x) * 4 + 3] <= 128) continue;
+        left = Math.min(left, x); right = Math.max(right, x);
+        top = Math.min(top, y); bottom = Math.max(bottom, y);
+      }
+      assert(right >= left && bottom >= top, "Sticker image is empty");
+      return (right - left + 1) / (bottom - top + 1);
+    };
+    const originalAspect = await alphaAspect(new URL("assets/stickers/epeolus-variegatus.webp", win.location.href));
+    const preparedAspect = await alphaAspect(synonymUrl);
+    assert(Math.abs(originalAspect / preparedAspect - 1) < 0.03,
+      "Square sticker proportions changed during preparation");
     win.eval(`showResult(${JSON.stringify({species: artworkSpecies, rows: 5, review: []})})`);
     const stickers = [...svg.querySelectorAll(".bee-drawing .sticker-image")];
     assert(stickers.length === 4, "Supported species or synonym did not receive stickers");

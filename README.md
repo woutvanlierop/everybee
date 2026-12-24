@@ -1,10 +1,82 @@
 # Everybee
 
 An experimental, static bee life-list collage inspired by [Everybird](https://github.com/yusuftaleb/everybird).
-Sixty-one bee species use AI-generated draft stickers; other species use generic
+Sixty-nine bee species use AI-generated draft stickers; other species use generic
 illustrations. The drafts have not been reviewed by a specialist and must not
 be used as identification guides. Their [reference sources and limitations](assets/stickers/references.md)
 are documented alongside the artwork.
+
+## Sticker production workflow
+
+The VS Code Copilot custom agents research, generate and review sticker
+drafts. In a new Copilot-harness chat, select **Bee Sticker Coordinator**.
+Research, coordination and review use Copilot; image generation uses the
+separately billed OpenAI API. The coordinator first prepares a pilot for your
+review. No image request should be sent until you explicitly approve it.
+
+The pilot script uses Node.js 20+, `gpt-image-2.5-sunburst`, high quality,
+1024x1024 transparent WebP and one existing sticker as a style reference. This
+is the latest detailed model with documented Batch API support as of 24
+December 2026; GPT Image 2.6 does not currently list Batch support.
+Batch jobs can take up to 24 hours. Check
+[model availability](https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst),
+[Batch support](https://developers.openai.com/api/docs/guides/batch#model-availability)
+and [pricing](https://developers.openai.com/api/docs/pricing#image-generation)
+before running. Configure an `OPENAI_API_KEY` process environment variable
+securely outside the chat. Never put the key in source, a manifest or command
+arguments. The script does not read credential files.
+
+The coordinator creates a private JSON manifest, with image paths relative to
+the manifest file (or absolute paths). Each reference photo must be
+species-matched and cleared for sending to OpenAI; the project sticker is
+sent as a style reference. For a revision, use the previous draft as the style
+reference and include the review findings. The prompt contains sourced visible traits and
+intended sex, not personal observation data. Example shape:
+
+```json
+{
+  "requests": [{
+    "id": "example-bee",
+    "species": "Example species",
+    "prompt": "Female; replace with verified, sourced field traits.",
+    "style_image": "path-to-existing-sticker.webp",
+    "reference_image": "path-to-licensed-photo.jpg"
+  }]
+}
+```
+
+Inspect the manifest, images and sources, then run
+`node scripts\bee_sticker_openai.cjs <manifest>` for a local dry run. After
+explicit approval, add `--submit <new-private-output-directory>` to upload
+and submit the Batch job. The output directory must not already exist. Check
+status and collect results later with
+`node scripts\bee_sticker_openai.cjs --collect <output-directory>`.
+The script saves original WebPs, downloaded result files and a ledger there.
+Before review, use FFmpeg and ffprobe to create light and dark composites and
+an alpha report in a new private directory:
+
+```text
+node scripts\bee_sticker_review.cjs <output-directory> <new-preview-directory>
+```
+
+Inspect both composites against the cited source photos and traits. RGB colors
+under transparent pixels can appear as scenery in some viewers but are not
+visible on the actual composite. Alpha counts and transparent corners alone do
+not prove a clean silhouette. Review candidates before integration; AI review
+is not specialist validation, and no prompt can guarantee a revision-free result.
+
+Each batch accepts at most **ten** requests, including revisions. There is
+**no hard spending cap**: all submitted requests can incur charges before
+usage is available, other API usage is not tracked, and failures can have
+unknown charges. Check OpenAI billing and reconcile the ledger before
+submitting another batch; never automatically retry failures or timeouts.
+Across batches, allow at most two revisions per successful draft, each with
+fresh approval. Copilot's 1,000-credit target is also instructional, not an
+enforced cap. Check your account's spending controls; a stated balance is not
+verified by the script.
+
+## Collage
+
 Use **Group by genus** to toggle genus clusters and their coloured backgrounds.
 Use **Show species names** to show or hide labels on the collage and PDF; names
 remain visible in list view and on hover.

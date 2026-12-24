@@ -36,6 +36,8 @@ const stickerSpecies = new Map([
   "Lasioglossum calceatum", "Lasioglossum leucozonium", "Lasioglossum morio",
   "Megachile centuncularis", "Megachile ericetorum", "Megachile willughbiella",
   "Osmia bicornis", "Osmia caerulescens", "Sphecodes albilabris",
+  "Epeolus variegatus", "Nomada distinguenda", "Nomada fabriciana", "Nomada ferruginata",
+  "Nomada flavopicta", "Andrena nycthemera", "Andrena ovatula", "Andrena mitis",
 ].map((name, index) => [name.toLowerCase(), index]));
 const stickerUrls = [];
 const stickerProfiles = [];
@@ -54,7 +56,10 @@ const stickerReady = (async () => {
     image.onload = () => {
       try {
         context.clearRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const scale = Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+        const width = image.naturalWidth * scale;
+        const height = image.naturalHeight * scale;
+        context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
         const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
         const bands = Array.from({length: Math.ceil(canvas.height / 32)}, () => ({
           left: canvas.width, right: 0,

@@ -2,7 +2,8 @@
 
 The stickers are AI-generated drafts intended to depict female bees, including
 a buff-tailed queen for *Bombus terrestris*. They were generated using the
-species descriptions and linked iNaturalist photographs below, which were
+species descriptions and linked reference photographs below. Except for the
+separately licensed Batch API drafts noted at the end, the photographs were
 marked CC0 when checked on 23 December 2026. Photographs are not included in
 the artwork. Their sex may be unconfirmed, they may not show all identifying
 features, and community identifications are not definitive.
@@ -97,3 +98,26 @@ serves imports named *Seladonia tumulorum*, a synonym in the app's catalogue.
 | *Osmia bicornis* | [iNaturalist](https://www.inaturalist.org/observations/368612076) | Light-brown thorax, orange-red abdomen and two small facial horns. [NHSN](https://www.nhsn.org.uk/species/red-mason-bee/) |
 | *Osmia caerulescens* | [iNaturalist](https://www.inaturalist.org/observations/290226500) | Dark metallic blue-black female with black ventral scopa. [HoneyBee & Co.](https://honeybeeandco.uk/blue-mason-bee/) |
 | *Sphecodes albilabris* | [iNaturalist](https://www.inaturalist.org/observations/243102829) | Black head and thorax, mostly red abdomen with black tip, dark smoky wings. [info fauna](https://species.infofauna.ch/groupe/1/portrait/2180) |
+
+### Batch API drafts
+
+These are AI-generated illustrations, not copies of the reference photographs.
+They were generated from the credited images and species descriptions below;
+the generated artwork changes the photographic reference into a dorsal-view
+illustration. Licenses were checked on 24 December 2026. The four CC BY-NC
+references are restricted to noncommercial use; do not assume the resulting
+drafts or the reference photographs are available for commercial reuse.
+CC BY and CC BY-NC references require attribution and a link to their license,
+and changes must be indicated. Community identifications are not definitive;
+sex annotations and details invisible from the dorsal view are unverified.
+
+| Species | Reference photo and creator | Selected traits and source |
+| --- | --- | --- |
+| *Epeolus variegatus* | [Sylvester Kociniak](https://www.inaturalist.org/photos/706016746), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/); oblique field view | Black, red and white; white T1 marks flank a dark band; hind femur mostly black. [Nature Guide UK](https://sites.google.com/site/natureguideuk/home/bees/epeolus/epeolus-variegatus) |
+| *Nomada distinguenda* | [Musée national d'histoire naturelle Luxembourg](https://archimg.mnhn.lu/Collections/Invertebrate-zoology/Arthropoda-specimens/MNHNL24531-1.jpg), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); pinned female specimen | Black head and thorax with red markings; red abdomen with variable dark bands. [Observation.org](https://observation.org/species/24318/) |
+| *Nomada fabriciana* | [Gbasire](https://www.inaturalist.org/photos/620202539), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/); antennae partly obscured | Reddish abdomen and reddish antennae with dark intermediate segments. [BWARS](https://bwars.com/bee/apidae/nomada-fabriciana) |
+| *Nomada ferruginata* | [Sam](https://www.inaturalist.org/photos/364065499), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/); oblique field view | Yellow calli, yellow T2 marks, red T3 and central yellow T5 mark. [info fauna](https://species.infofauna.ch/groupe/1/portrait/1487) |
+| *Nomada flavopicta* | [Martin Hering](https://www.inaturalist.org/photos/530846268), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/); oblique field view | Black and yellow without red abdominal marks; yellow tegulae and scutellar marks, short hairs. [BWARS](https://bwars.com/bee/apidae/nomada-flavopicta) |
+| *Andrena mitis* | [Naturalis Biodiversity Center](https://medialib.naturalis.nl/file/id/RMNH.INS.960048_lat/format/large), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/); lateral photo of a pinned female lectotype, photographer not stated | Mostly pale hairs, dark terminal fringe and sparse, short abdominal hairs except on T1. [info fauna](https://species.infofauna.ch/groupe/1/portrait/414). The illustration is a revision using its earlier generated draft as a style reference. |
+| *Andrena nycthemera* | [Julia Moning](https://www.inaturalist.org/photos/358806829), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); side view | Black head hairs, brown dorsal thoracic hairs, grey hairs on T3 and T4 and black terminal hairs. [Waarneming.nl](https://waarneming.nl/species/86616/) |
+| *Andrena ovatula* | [Rafael Carbonell Font](https://www.inaturalist.org/photos/116185603), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); partly obscured by wings and flowers | Dark bee with pale abdominal hair bands and dusky terminal hairs; band appearance varies with wear. [BWARS](https://bwars.com/index.php/bee/andrenidae/andrena-ovatula) |
