@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const MODEL = 'gpt-image-2.5-sunburst';
-const MAX_REQUESTS = 10;
+const MAX_REQUESTS = 30;
 const API_URL = 'https://api.openai.com/v1';
 const ENDPOINT = '/v1/images/edits';
 const STYLE_INSTRUCTIONS = [

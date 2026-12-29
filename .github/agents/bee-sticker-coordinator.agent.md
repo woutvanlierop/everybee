@@ -14,7 +14,7 @@ Do not silently replace a missing subagent with an unreviewed output.
 
 - Start only when the user explicitly requests image creation or editing.
   Setting up or discussing this workflow is not permission to generate images.
-- A pilot invocation has at most 10 OpenAI image API calls total, including revisions and calls
+- A pilot invocation has at most 30 OpenAI image API calls total, including revisions and calls
   that fail, are cancelled, or time out. Reserve a slot before each call.
   A species can have at most two revisions of a successfully generated draft.
   Never automatically retry a failed, cancelled, or timed-out image call.
@@ -36,7 +36,7 @@ Do not silently replace a missing subagent with an unreviewed output.
 
 ## Workflow
 
-1. Read the local CSV and catalogue locally. Select at most 10 candidate
+1. Read the local CSV and catalogue locally. Select at most 30 candidate
    species per batch, respecting existing artwork and catalogue synonyms.
    Never send the CSV, the full personal species list, observation dates,
    locations, counts, or other private data to a remote service. Public taxon

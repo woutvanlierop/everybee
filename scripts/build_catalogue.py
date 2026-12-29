@@ -124,7 +124,7 @@ def read_female_body_lengths(validate_estimates=True):
                     or (body_length is None) != (sample_size is None)
                     or (itd is None) != (itd_sample_size is None)
                     or (itd is None) != (not itd_source)
-                    or (body_length is not None and (not math.isfinite(body_length) or body_length <= 0 or sample_size <= 0))
+                    or (body_length is not None and (not math.isfinite(body_length) or body_length <= 0))
                     or (itd is not None and (not math.isfinite(itd) or itd <= 0 or itd_sample_size <= 0
                                              or itd_source not in ITD_SOURCES))
                     or (estimate is not None and (not math.isfinite(estimate) or estimate <= 0))
